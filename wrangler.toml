@@ -30,6 +30,22 @@ database_id = "8aae3d8d-5d52-4c5e-924a-7988f23ee435"
 [ai]
 binding = "AI"
 
+# ── Secrets Store 绑定（账户级密钥，多 Worker 可共用一份）
+#
+# 运行时读取方式与普通 Worker Secret 不同：这里绑定的是对象，须 await env.RESEND_API_KEY.get()。
+# 源码中的 readSecret() 同时兼容两种承载方式，因此换承载方式不必改代码。
+#
+# 前置条件（缺一不可）：
+#   1) Store 中已存在名为 RESEND_API_KEY 的 secret；
+#   2) 该 secret 的 scope 含 Workers，否则运行时取不到（get() 抛错，按缺失处理）；
+#   3) 其值为 Resend 后台签发的 API Key（re_ 开头），不是 store_id。
+#
+# store_id 是 Store 的标识，不是密钥本身；两者不要互换。
+[[secrets_store_secrets]]
+binding = "RESEND_API_KEY"
+store_id = "aabec9ff611d4536879dc9aa00a29012"
+secret_name = "RESEND_API_KEY"
+
 [observability]
 enabled = true
 
