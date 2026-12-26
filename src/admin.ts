@@ -15,7 +15,7 @@ type Env = {
   AI: Ai;
   ASSETS: Fetcher;
   JWT_SECRET: string;
-  RESEND_API_KEY?: string;
+  RESEND_API_KEY?: string | { get(): Promise<string> };
   RESEND_FROM?: string;
 };
 

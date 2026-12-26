@@ -21,14 +21,41 @@ import { recommend } from './recommend';
 import { generateReport, CORE_NUTRIENTS, type DriRow, type BalanceReportResponse } from './balance';
 import { adminApp } from './admin';
 
+/**
+ * 凭据承载形态有两种，读取方式不同：
+ *   - Worker Secret（`wrangler secret put`）：env.X 是同步字符串
+ *   - Secrets Store 绑定：env.X 是对象，必须 await X.get()
+ * 本函数同时兼容两者，使「换承载方式」只需改配置、不必改代码。
+ */
+type SecretValue = string | { get(): Promise<string> };
+
 type Env = {
   DB: D1Database;
   AI: Ai;
   ASSETS: Fetcher;
   JWT_SECRET: string;
-  RESEND_API_KEY?: string;   // 邮件发信密钥（secret，不落盘）；缺失时发信走开发桩
-  RESEND_FROM?: string;      // 发信人，需在 Resend 验证域名，如 'SinoShop <noreply@sinoshop.com>'
+  RESEND_API_KEY?: SecretValue; // 邮件发信密钥（secret，不落盘）；缺失时发信失败且不回传任何凭据
+  RESEND_FROM?: string;         // 发信人，须落在 Resend 已验证域名下
 };
+
+/**
+ * 读取凭据，取不到一律按「缺失」处理：不抛出、不打印值本身。
+ */
+async function readSecret(env: Env, name: 'RESEND_API_KEY'): Promise<string> {
+  const v = (env as unknown as Record<string, SecretValue | undefined>)[name];
+  if (!v) return '';
+  if (typeof v === 'string') return v;
+  if (typeof v.get === 'function') {
+    try {
+      const out = await v.get();
+      return typeof out === 'string' ? out : '';
+    } catch {
+      // 绑定不可达（缺 scope / store_id 错 / 运行时异常）一律视为缺失
+      return '';
+    }
+  }
+  return '';
+}
 
 type User = {
   sub: string;
@@ -153,17 +180,18 @@ async function sendResetMail(
 <p><a href="${link}">重置密码</a></p>
 <p>如非本人操作，请忽略此邮件，您的密码不会改变。</p>`;
 
-  if (!env.RESEND_API_KEY) {
+  const apiKey = await readSecret(env, 'RESEND_API_KEY');
+  if (!apiKey) {
     // 无发信通道时不输出任何令牌或收件人，仅记不含敏感值的状态提示
     console.error('[RESEND] key missing, reset mail not sent');
     return { delivered: false };
   }
-  const from = env.RESEND_FROM || 'SinoShop <noreply@sinoshop.com>';
+  const from = env.RESEND_FROM || 'SinoShop <noreply@send.sinoshop.com>';
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ from, to: [to], subject, html }),
@@ -2788,7 +2816,8 @@ function randomOtp(): string {
 
 /** 发信：仅走 Resend 真实通道；key 缺失时按发送失败处理，验证码不经日志泄露 */
 async function sendOtpEmail(env: Env, to: string, code: string): Promise<{ ok: boolean; status?: number }> {
-  if (!env.RESEND_API_KEY) {
+  const apiKey = await readSecret(env, 'RESEND_API_KEY');
+  if (!apiKey) {
     // 无发信通道时不输出验证码或收件人；返回失败由调用侧回滚 token 并释放配额
     console.error('[RESEND] key missing, otp not sent');
     return { ok: false };
@@ -2796,11 +2825,11 @@ async function sendOtpEmail(env: Env, to: string, code: string): Promise<{ ok: b
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+      'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      from: env.RESEND_FROM ?? 'SinoShop <noreply@sinoshop.com>',
+      from: env.RESEND_FROM ?? 'SinoShop <noreply@send.sinoshop.com>',
       to: [to],
       subject: '满意度评价验证码',
       text: `您的验证码是 ${code}，${OTP_TTL_MINUTES} 分钟内有效。如非本人操作请忽略。`,
