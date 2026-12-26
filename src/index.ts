@@ -394,9 +394,14 @@ app.post('/api/auth/login', async (c) => {
     return c.json(AUTH_FAIL, 401); // 统一文案：账号不存在与密码错误同响应
   }
 
-  await c.env.DB.prepare('UPDATE users SET last_login_at = datetime(\'now\') WHERE id = ?')
-    .bind(user.id)
-    .run();
+  // last_login_at 属遥测字段：写入失败（例如 D1 写额度触顶）不得阻断登录本身
+  try {
+    await c.env.DB.prepare('UPDATE users SET last_login_at = datetime(\'now\') WHERE id = ?')
+      .bind(user.id)
+      .run();
+  } catch {
+    // 忽略：登录态签发不依赖该字段
+  }
 
   const token = await issueToken(user, c.env.JWT_SECRET);
   setSessionCookie(c, token); // ③：下发 httpOnly cookie（响应体保留 token，双写过渡兼容旧前端）

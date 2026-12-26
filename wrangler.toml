@@ -8,12 +8,14 @@ name = "sinoshop-health"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# ── 路由（切换窗口启用；未切换时为空）
-# routes = [
-#   { pattern = "health.sinoshop.com", custom_domain = true },
-#   "sinoshop.com/*",
-#   "www.sinoshop.com/*",
-# ]
+# ── 路由（切换窗口已启用）
+routes = [
+  { pattern = "health.sinoshop.com", custom_domain = true },
+  "sinoshop.com/*",
+  "www.sinoshop.com/*",
+  "cn.sinoshop.com/*",
+  "health-staging.sinoshop.com/*",
+]
 
 # 静态前端（PWA）
 [assets]
