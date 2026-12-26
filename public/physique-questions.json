@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "standard": "中医体质分类与判定 ZYYXH/T157-2009（中华中医药学会，2009-04-09 发布）",
+    "sources": [
+      "https://m.medsci.cn/scale/show.do?s_id=37&id=f341233071",
+      "https://m.99.com.cn/a/43363"
+    ],
+    "items": 66,
+    "note": "方案文本写'60题'；权威量表实际为66个条目。两来源逐字交叉核对，题目文本一致处取原文；湿热质性别合并题按 MedSci 版 F5。计分：没有1/很少2/有时3/经常4/总是5；带 reverse=true 的条目逆向计分（1→5,2→4,3→3,4→2,5→1）；转化分=[(原始分-条目数)/(条目数×4)]×100。"
+  },
+  "dimensions": [
+    { "code": "tizhi_pinghe", "name": "平和质", "letter": "A", "count": 8, "type": "normal" },
+    { "code": "tizhi_qixu", "name": "气虚质", "letter": "B", "count": 8, "type": "deviant" },
+    { "code": "tizhi_yangxu", "name": "阳虚质", "letter": "C", "count": 7, "type": "deviant" },
+    { "code": "tizhi_yinxu", "name": "阴虚质", "letter": "D", "count": 8, "type": "deviant" },
+    { "code": "tizhi_tanshi", "name": "痰湿质", "letter": "E", "count": 8, "type": "deviant" },
+    { "code": "tizhi_shire", "name": "湿热质", "letter": "F", "count": 6, "type": "deviant" },
+    { "code": "tizhi_xueyu", "name": "血瘀质", "letter": "G", "count": 7, "type": "deviant" },
+    { "code": "tizhi_qiyu", "name": "气郁质", "letter": "H", "count": 7, "type": "deviant" },
+    { "code": "tizhi_tebing", "name": "特禀质", "letter": "I", "count": 7, "type": "deviant" }
+  ],
+  "questions": [
+    {"id":"A1","dim":"tizhi_pinghe","text":"您精力充沛吗？","reverse":false},
+    {"id":"A2","dim":"tizhi_pinghe","text":"您容易疲乏吗？","reverse":true},
+    {"id":"A3","dim":"tizhi_pinghe","text":"您说话的声音柔弱无力吗？","reverse":true},
+    {"id":"A4","dim":"tizhi_pinghe","text":"您感觉到闷闷不乐或情绪低沉吗？","reverse":true},
+    {"id":"A5","dim":"tizhi_pinghe","text":"您比一般人受不了寒凉（冬天冷和夏天空调）吗？","reverse":true},
+    {"id":"A6","dim":"tizhi_pinghe","text":"您能很快适应自然环境和社会环境的变化吗？","reverse":false},
+    {"id":"A7","dim":"tizhi_pinghe","text":"您容易失眠（睡眠质量差）吗？","reverse":true},
+    {"id":"A8","dim":"tizhi_pinghe","text":"您容易忘事（健忘）吗？","reverse":true},
+
+    {"id":"B1","dim":"tizhi_qixu","text":"您容易气短（呼吸短促，接不上气）吗？","reverse":false},
+    {"id":"B2","dim":"tizhi_qixu","text":"您容易疲乏吗？","reverse":false},
+    {"id":"B3","dim":"tizhi_qixu","text":"您容易心慌吗？","reverse":false},
+    {"id":"B4","dim":"tizhi_qixu","text":"您容易头晕或站起来眩晕吗？","reverse":false},
+    {"id":"B5","dim":"tizhi_qixu","text":"您比一般人容易患感冒吗？","reverse":false},
+    {"id":"B6","dim":"tizhi_qixu","text":"您喜欢安静，懒得说话吗？","reverse":false},
+    {"id":"B7","dim":"tizhi_qixu","text":"您的说话声音低弱无力吗？","reverse":false},
+    {"id":"B8","dim":"tizhi_qixu","text":"您活动量稍大就容易出虚汗吗？","reverse":false},
+
+    {"id":"C1","dim":"tizhi_yangxu","text":"您手脚发凉吗？","reverse":false},
+    {"id":"C2","dim":"tizhi_yangxu","text":"您的胃脘部、背部、腰膝部怕冷吗？","reverse":false},
+    {"id":"C3","dim":"tizhi_yangxu","text":"您感到怕冷、衣服比别人穿得多吗？","reverse":false},
+    {"id":"C4","dim":"tizhi_yangxu","text":"您吃喝凉东西感到不舒服或怕吃喝凉东西吗？","reverse":false},
+    {"id":"C5","dim":"tizhi_yangxu","text":"您比一般人受不了寒凉（冬天冷和夏天空调）吗？","reverse":false},
+    {"id":"C6","dim":"tizhi_yangxu","text":"您比别人容易患感冒吗？","reverse":false},
+    {"id":"C7","dim":"tizhi_yangxu","text":"您受凉或吃喝凉东西后，容易拉肚子（腹泻）吗？","reverse":false},
+
+    {"id":"D1","dim":"tizhi_yinxu","text":"您感到手心脚心发热吗？","reverse":false},
+    {"id":"D2","dim":"tizhi_yinxu","text":"您感觉身体、脸上发热吗？","reverse":false},
+    {"id":"D3","dim":"tizhi_yinxu","text":"您的皮肤或口唇干吗？","reverse":false},
+    {"id":"D4","dim":"tizhi_yinxu","text":"您的口唇颜色比一般人红吗？","reverse":false},
+    {"id":"D5","dim":"tizhi_yinxu","text":"您容易便秘或大便干燥吗？","reverse":false},
+    {"id":"D6","dim":"tizhi_yinxu","text":"您面部两颧潮红或偏红吗？","reverse":false},
+    {"id":"D7","dim":"tizhi_yinxu","text":"您的眼睛感到干涩吗？","reverse":false},
+    {"id":"D8","dim":"tizhi_yinxu","text":"您感到口干咽燥，总想喝水吗？","reverse":false},
+
+    {"id":"E1","dim":"tizhi_tanshi","text":"您感到胸闷或腹部胀满吗？","reverse":false},
+    {"id":"E2","dim":"tizhi_tanshi","text":"您感到身体沉重不轻松或不爽快吗？","reverse":false},
+    {"id":"E3","dim":"tizhi_tanshi","text":"您的腹部肥满松软吗？","reverse":false},
+    {"id":"E4","dim":"tizhi_tanshi","text":"您额头部油脂分泌过多吗？","reverse":false},
+    {"id":"E5","dim":"tizhi_tanshi","text":"您上眼睑比别人肿（或有轻微隆起）吗？","reverse":false},
+    {"id":"E6","dim":"tizhi_tanshi","text":"您嘴里有黏黏的感觉吗？","reverse":false},
+    {"id":"E7","dim":"tizhi_tanshi","text":"您平时痰多，特别是咽喉部总感到有痰吗？","reverse":false},
+    {"id":"E8","dim":"tizhi_tanshi","text":"您舌苔厚腻或者有舌苔厚厚的感觉吗？","reverse":false},
+
+    {"id":"F1","dim":"tizhi_shire","text":"您面部或鼻部有油腻感或者油光发亮吗？","reverse":false},
+    {"id":"F2","dim":"tizhi_shire","text":"您容易生痤疮或疮疖吗？","reverse":false},
+    {"id":"F3","dim":"tizhi_shire","text":"您感到口苦或者口里有异味吗？","reverse":false},
+    {"id":"F4","dim":"tizhi_shire","text":"您小便时尿道有发热感、尿色浓（深）吗？","reverse":false},
+    {"id":"F5","dim":"tizhi_shire","text":"女性：带下色黄；男性：阴囊部位潮湿","reverse":false},
+    {"id":"F6","dim":"tizhi_shire","text":"您大便黏滞不爽、有解不尽的感觉吗？","reverse":false},
+
+    {"id":"G1","dim":"tizhi_xueyu","text":"您的皮肤会出现青紫瘀斑（皮下出血）吗？","reverse":false},
+    {"id":"G2","dim":"tizhi_xueyu","text":"您两颧部有细微红丝吗？","reverse":false},
+    {"id":"G3","dim":"tizhi_xueyu","text":"您身体上有哪里疼痛吗？","reverse":false},
+    {"id":"G4","dim":"tizhi_xueyu","text":"您的面色晦暗或容易出现褐斑吗？","reverse":false},
+    {"id":"G5","dim":"tizhi_xueyu","text":"您容易有黑眼圈吗？","reverse":false},
+    {"id":"G6","dim":"tizhi_xueyu","text":"您口唇颜色偏黯吗？","reverse":false},
+    {"id":"G7","dim":"tizhi_xueyu","text":"您容易忘事吗？","reverse":false},
+
+    {"id":"H1","dim":"tizhi_qiyu","text":"您感觉到闷闷不乐、情绪低沉吗？","reverse":false},
+    {"id":"H2","dim":"tizhi_qiyu","text":"您容易精神紧张、焦虑不安吗？","reverse":false},
+    {"id":"H3","dim":"tizhi_qiyu","text":"您多愁善感、感情脆弱吗？","reverse":false},
+    {"id":"H4","dim":"tizhi_qiyu","text":"您容易感到害怕或受到惊吓吗？","reverse":false},
+    {"id":"H5","dim":"tizhi_qiyu","text":"您胁肋部或乳房胀痛吗？","reverse":false},
+    {"id":"H6","dim":"tizhi_qiyu","text":"您无缘无故叹气吗？","reverse":false},
+    {"id":"H7","dim":"tizhi_qiyu","text":"您咽部有异物感，且吐之不出、咽之不下吗？","reverse":false},
+
+    {"id":"I1","dim":"tizhi_tebing","text":"您没有感冒时也会打喷嚏吗？","reverse":false},
+    {"id":"I2","dim":"tizhi_tebing","text":"您没有感冒也会鼻塞、流鼻涕吗？","reverse":false},
+    {"id":"I3","dim":"tizhi_tebing","text":"您有季节变化、温度变化或异味而咳喘现象吗？","reverse":false},
+    {"id":"I4","dim":"tizhi_tebing","text":"您容易过敏（对药物、食物、气味、花粉）吗？","reverse":false},
+    {"id":"I5","dim":"tizhi_tebing","text":"您的皮肤容易出现荨麻疹（风团、风疹块、风疙瘩）吗？","reverse":false},
+    {"id":"I6","dim":"tizhi_tebing","text":"您的皮肤因过敏出现紫癜（紫红色瘀点、瘀斑）吗？","reverse":false},
+    {"id":"I7","dim":"tizhi_tebing","text":"您的皮肤一抓就红，并出现抓痕吗？","reverse":false}
+  ]
+}

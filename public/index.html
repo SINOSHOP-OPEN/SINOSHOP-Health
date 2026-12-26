@@ -1,0 +1,2523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#00e0b4" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23009e7b'/%3E%3Ctext x='32' y='43' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3ES%3C/text%3E%3C/svg%3E" />
+    <title>营养食品库</title>
+<link rel="manifest" href="/manifest.json" />
+<script>
+/* 缓存自愈兜底：一次性注销旧 SW + 清空 Cache Storage，避免陈旧页面挡住新版。仅在 epoch 变化时执行一次。 */
+(function () {
+  var EPOCH = 'nocache-20261212about';
+  try {
+    if (sessionStorage.getItem('__ui_epoch') === EPOCH) return;
+    sessionStorage.setItem('__ui_epoch', EPOCH);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (rs) {
+        rs.forEach(function (r) { r.unregister().catch(function () {}); });
+      }).catch(function () {});
+    }
+    if (window.caches) {
+      caches.keys().then(function (keys) {
+        keys.forEach(function (k) { caches.delete(k).catch(function () {}); });
+      }).catch(function () {});
+    }
+  } catch (e) {}
+})();
+</script>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --line: #e5e7eb;
+    --text: #111827; --muted: #6b7280; --brand: #009e7b; --brand-soft: #d8f5ee;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding-bottom: 68px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10; background: var(--brand); color: #fff;
+    padding: 14px 16px; font-weight: 600; font-size: 17px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  header > span { white-space: nowrap; flex: 0 0 auto; }
+  header small { font-weight: 400; opacity: .85; font-size: 12px; }
+  main { padding: 14px; max-width: 720px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .row { display: flex; gap: 8px; }
+  input, select, button, textarea {
+    font: inherit; border-radius: 9px; border: 1px solid var(--line);
+    padding: 10px 12px; background: #fff; color: var(--text); width: 100%;
+  }
+  button { background: var(--brand); color: #fff; border: none; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  button.ghost { background: #fff; color: var(--brand); border: 1px solid var(--brand); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .item { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .react-btn { display:inline-flex; align-items:center; gap:5px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:#fff; font-size:14px; cursor:pointer; color:var(--text); width:auto; }
+  .react-btn.on { background:var(--brand-soft); border-color:var(--brand); color:var(--brand); }
+  .react-btn:active { transform:scale(0.96); }
+  .thumb { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; background: #f3f4f6; }
+  /* 食品图轮播 */
+  .fwc { position: relative; width: 100%; height: 220px; border-radius: 12px; overflow: hidden; background: #f3f4f6; margin-bottom: 12px; }
+  .fwc-track { display: flex; height: 100%; transition: transform .35s ease; }
+  .fwc-track img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; }
+  .fwc-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(0,0,0,.38); color: #fff; font-size: 22px; line-height: 1; padding: 0; border: none; z-index: 2; }
+  .fwc-prev { left: 8px; } .fwc-next { right: 8px; }
+  .fwc-dots { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; z-index: 2; }
+  .fwc-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.6); cursor: pointer; }
+  .fwc-dot.on { background: var(--brand); width: 18px; border-radius: 4px; }
+  .fwc-count { position: absolute; top: 8px; right: 10px; background: rgba(0,0,0,.42); color: #fff;
+    font-size: 12px; padding: 2px 8px; border-radius: 10px; z-index: 2; }
+  /* 电脑版：多图改为正方形并列展示，一屏看全更清晰；手机端仍为轮播 */
+  @media (min-width: 768px) {
+    .fwc-multi { height: auto; overflow: visible; background: transparent; }
+    .fwc-multi .fwc-track { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; height: auto; transform: none !important; }
+    .fwc-multi .fwc-track img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; }
+    .fwc-multi .fwc-arrow, .fwc-multi .fwc-dots, .fwc-multi .fwc-count { display: none !important; }
+  }
+  .item:last-child { border-bottom: none; }
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+    border-top: 1px solid var(--line); display: flex; z-index: 20;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  nav button {
+    flex: 1; background: none; color: var(--muted); border-radius: 0;
+    padding: 10px 0 12px; font-size: 12px; font-weight: 500;
+  }
+  nav button.on { color: var(--brand); }
+  nav button span { display: block; font-size: 19px; line-height: 1.2; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  .hide { display: none !important; }
+  .tag { display: inline-block; background: var(--brand-soft); color: var(--brand); border-radius: 6px; padding: 1px 7px; font-size: 12px; }
+  .thinking { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .thinking .bar { position: relative; flex: 1; min-width: 70px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .thinking .bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; background: var(--brand); border-radius: 2px; animation: ai-slide 1.2s ease-in-out infinite; }
+  .thinking .sec { font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+  @keyframes ai-slide { 0% { left: -40%; } 100% { left: 100%; } }
+  /* 体质测评 */
+  
+/* 分步体质问卷 */
+.pq-progress { height:8px; background:var(--line); border-radius:6px; overflow:hidden; margin:10px 0 4px; }
+.pq-progress .fill { height:100%; background:linear-gradient(90deg,var(--brand),#00e0b4); transition:width .25s; }
+.pq-meta { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:12px; }
+.pq-dim { display:inline-block; font-size:11px; padding:2px 8px; border-radius:10px; background:var(--brand-soft); color:var(--brand); }
+.pq-qtext { font-size:18px; font-weight:600; line-height:1.5; margin:14px 0 18px; }
+.pq-opts { display:flex; flex-direction:column; gap:9px; }
+.pq-opts button { display:flex; align-items:center; gap:12px; width:100%; padding:14px; font-size:15px;
+  background:#fff; color:var(--text); border:2px solid var(--line); border-radius:12px; text-align:left; }
+.pq-opts button .k { width:26px; height:26px; flex:0 0 auto; border-radius:50%; background:var(--brand-soft);
+  color:var(--brand); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; }
+.pq-opts button.sel { border-color:var(--brand); background:var(--brand-soft); }
+.pq-opts button.sel .k { background:var(--brand); color:#fff; }
+.pq-nav { display:flex; gap:9px; margin-top:16px; }
+.pq-nav button { flex:1; padding:11px; border-radius:10px; }
+.pq-dots { display:flex; flex-wrap:wrap; gap:4px; margin-top:12px; }
+.pq-dots i { width:9px; height:9px; border-radius:50%; background:var(--line); cursor:pointer; }
+.pq-dots i.done { background:var(--brand); }
+.pq-dots i.cur { background:#00e0b4; transform:scale(1.3); }
+.pq-radar { display:block; margin:8px auto 4px; }
+.pq-reset { font-size:12px; color:var(--muted); background:none; border:none; text-decoration:underline; cursor:pointer; padding:4px; }
+.dim-title { font-weight: 600; color: var(--brand); margin: 16px 0 6px; font-size: 14px; }
+  .filters { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .filter-row:last-child { margin-bottom: 0; }
+  .filter-label { font-size: 12px; color: var(--muted); min-width: 32px; flex: 0 0 auto; }
+  .chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 13px; cursor: pointer; line-height: 1.4; white-space: nowrap; }
+  .chip:active { transform: scale(0.96); }
+  .chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .chip .cnt { opacity: 0.6; font-size: 11px; margin-left: 2px; }
+  .filter-hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .filter-clear { font-size: 12px; color: var(--brand); background: none; border: none; cursor: pointer; padding: 0; }
+  .sort-sel { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); font-size: 13px; }
+  .q-row { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .q-row:last-child { border-bottom: none; }
+  .q-text { margin-bottom: 6px; }
+  .q-opts { display: flex; gap: 5px; }
+  .q-opts label {
+    flex: 1; text-align: center; padding: 7px 0; border: 1px solid var(--line);
+    border-radius: 8px; font-size: 12px; cursor: pointer; background: #fff;
+  }
+  .q-opts input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .q-opts label.sel { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .score-bar { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 13px; }
+  .score-bar .nm { width: 56px; flex: 0 0 auto; }
+  .score-bar .track { flex: 1; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .score-bar .fill { height: 100%; background: var(--brand); }
+  .score-bar .val { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  
+/* ===== VITAL REFS v1 ===== */
+
+/* 体征分组与查询 */
+.vgroup-title { grid-column:1/-1; font-size:12px; font-weight:600; color:var(--brand);
+  margin:10px 0 2px; padding:5px 8px; background:var(--brand-soft); border-radius:6px; }
+.vqbar { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+.vqbar input, .vqbar select { width:100%; padding:7px 8px; border:1px solid var(--line);
+  border-radius:8px; font-size:13px; background:#fff; }
+.vqbar .wide { grid-column:1/-1; }
+.vqbar button { padding:8px; border:none; border-radius:8px; background:var(--brand); color:#fff; font-size:13px; }
+.vrec-head { cursor:pointer; }
+.vrec-head .vsum { display:block; color:var(--muted); font-size:12px; margin-top:3px; }
+.vdetail { display:none; margin-top:8px; padding:9px; background:var(--brand-soft); border-radius:8px; }
+.vdetail .vitem { display:inline-block; min-width:150px; margin:3px 12px 3px 0; font-size:12px; }
+.vdetail .vitem b { color:var(--brand); }
+.vmore { width:100%; margin-top:8px; padding:9px; border:1px dashed var(--brand);
+  background:#fff; color:var(--brand); border-radius:8px; font-size:13px; }
+.vref { float:right; font-size:10px; color:var(--muted); font-weight:400;
+  background:var(--brand-soft); border-radius:4px; padding:0 4px; margin-left:4px; }
+/* ===== END VITAL REFS v1 ===== */
+
+/* ===== HEALTH VIEWS v1 CSS ===== */
+.hcard { background:#fff; border-radius:12px; padding:14px; margin-bottom:12px; }
+.hcard h3 { margin:0 0 10px; font-size:16px; color:var(--brand); }
+.hgrid { display:grid; grid-template-columns:repeat(2,1fr); gap:9px; }
+.hgrid .full { grid-column:1/-1; }
+.hfield label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+.hfield input, .hfield select {
+  width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px;
+  font-size:14px; background:#fff; color:var(--text); box-sizing:border-box;
+}
+.opts { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin:3px 0 9px; }
+.opts button { padding:8px 2px; border:1px solid var(--line); border-radius:8px;
+  background:#fff; color:var(--text); font-size:12px; cursor:pointer; }
+.opts button.sel { background:var(--brand); color:#fff; border-color:var(--brand); }
+.qgroup-title { font-size:13px; font-weight:600; margin:12px 0 2px; color:var(--text); }
+.hrec { border-bottom:1px solid var(--line); padding:9px 0; font-size:13px; }
+.hrec:last-child { border-bottom:none; }
+.hrec .rdate { color:var(--muted); font-size:12px; }
+.hrec .del { float:right; color:#c0392b; background:none; border:none; cursor:pointer; font-size:12px; }
+.bmi-result { text-align:center; padding:14px; }
+.bmi-result .num { font-size:40px; font-weight:700; color:var(--brand); line-height:1; }
+.bmi-result .cat { display:inline-block; margin-top:8px; padding:3px 12px; border-radius:999px;
+  background:var(--brand-soft); color:var(--brand); font-size:13px; }
+.wuxing-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; text-align:center; margin:10px 0; }
+.wx-cell { border-radius:10px; padding:10px 2px; color:#fff; font-size:13px; }
+.wx-jin{background:#c9a227}.wx-mu{background:#4caf50}.wx-shui{background:#3f51b5}
+.wx-huo{background:#e53935}.wx-tu{background:#d4a017}
+.wx-bar { height:6px; background:rgba(255,255,255,.45); border-radius:3px; margin-top:6px; }
+.wx-bar i { display:block; height:100%; background:#fff; border-radius:3px; }
+.entry-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+.entry-card { background:#fff; border-radius:12px; padding:16px 12px; text-align:center;
+  cursor:pointer; border:1px solid var(--line); }
+.entry-card .ico { font-size:26px; }
+.entry-card .tt { font-size:14px; font-weight:600; margin-top:6px; color:var(--text); }
+.entry-card .sub { font-size:11px; color:var(--muted); margin-top:3px; }
+.xz-bar { display:flex; align-items:center; gap:6px; margin:4px 0; font-size:12px; }
+.xz-bar .nm { width:16px; }
+.xz-bar .track { flex:1; height:7px; background:var(--line); border-radius:4px; overflow:hidden; }
+.xz-bar .fill { height:100%; }
+/* ===== END HEALTH VIEWS v1 CSS ===== */
+
+  /* ---------- 学说页 ---------- */
+  #view-about h2 {
+    font-size: 15px; margin: 22px 0 8px; color: var(--brand);
+    font-weight: 600; letter-spacing: 0.3px;
+  }
+  #view-about h2:first-of-type { margin-top: 4px; }
+  #view-about p {
+    margin: 0 0 10px; line-height: 1.85; font-size: 14px; color: var(--text);
+  }
+  #view-about strong { color: var(--brand); font-weight: 600; }
+  #view-about .wuxing {
+    width: 100%; border-collapse: collapse; margin: 10px 0 14px;
+    background: #fafafa; border-radius: 8px; overflow: hidden;
+  }
+  #view-about .wuxing th,
+  #view-about .wuxing td {
+    padding: 9px 14px; border-bottom: 1px solid var(--line);
+    text-align: left; font-size: 14px;
+  }
+  #view-about .wuxing tr:last-child td { border-bottom: none; }
+  #view-about .wuxing th {
+    color: var(--muted); font-weight: normal; font-size: 12px; background: #f3f4f6;
+  }
+  #view-about .wuxing td:first-child {
+    font-weight: 600; color: var(--brand); width: 64px;
+  }
+  #view-about .vision {
+    text-align: center; line-height: 2.1; color: var(--brand);
+    font-size: 15px; margin: 18px 0 8px; letter-spacing: 0.5px;
+  }
+  #view-about .disclaimer {
+    margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted); line-height: 1.75;
+  }
+  .about-entry {
+    display: block; width: 100%; text-align: center; padding: 16px 0 8px;
+    font-size: 13px; color: var(--muted); background: none; border: none;
+    cursor: pointer;
+  }
+
+  /* 圆形入口区（对齐 sinoshop.com/healthy 首页 orb 风格） */
+  .hs-orbs { position:relative; height:330px; max-width:340px; margin:2px auto 4px; }
+  .hs-orbs .orb { position:absolute; left:50%; top:50%; width:60px; height:60px;
+    border-radius:50%; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:13px; font-weight:600; cursor:pointer; border:none;
+    white-space:nowrap; line-height:1.2;
+    box-shadow:0 2px 7px rgba(0,0,0,.10); transform:translate(-50%,-50%);
+    transition:transform .12s ease, box-shadow .12s ease; }
+  .hs-orbs .orb:active { transform:translate(-50%,-50%) scale(.93); }
+  .hs-orbs .o1 { transform:translate(-50%,calc(-50% - 112px)); background:#f48483; }
+  .hs-orbs .o2 { transform:translate(calc(-50% - 80px),calc(-50% - 80px)); background:#698aeb; }
+  .hs-orbs .o3 { transform:translate(calc(-50% + 80px),calc(-50% - 80px)); background:#f2d91d; color:#555; }
+  .hs-orbs .o4 { transform:translate(calc(-50% - 112px),-50%); background:#32d3b4; }
+  .hs-orbs .o5 { transform:translate(calc(-50% + 112px),-50%); background:#5dd985; }
+  .hs-orbs .o6 { transform:translate(calc(-50% - 80px),calc(-50% + 80px)); background:#bdbdbd; }
+  .hs-orbs .o7 { transform:translate(-50%,calc(-50% + 112px)); background:#d17be8; }
+  .hs-orbs .o8 { transform:translate(calc(-50% + 80px),calc(-50% + 80px)); background:#ff9d5c; }
+  .hs-orbs .center { position:absolute; left:50%; top:50%; width:90px; height:90px;
+    transform:translate(-50%,-50%); border-radius:50%; background:#fff;
+    border:2px solid #b8f0e2; box-shadow:0 2px 12px rgba(0,158,123,.18);
+    overflow:hidden; z-index:2; }
+  .hs-orbs .center img { width:100%; height:100%; display:block; }
+  @media (max-width:380px){
+    .hs-orbs{height:290px} .hs-orbs .orb{width:54px;height:54px;font-size:12px}
+    .hs-orbs .o1{transform:translate(-50%,calc(-50% - 96px))}
+    .hs-orbs .o2{transform:translate(calc(-50% - 68px),calc(-50% - 68px))}
+    .hs-orbs .o3{transform:translate(calc(-50% + 68px),calc(-50% - 68px))}
+    .hs-orbs .o4{transform:translate(calc(-50% - 96px),-50%)}
+    .hs-orbs .o5{transform:translate(calc(-50% + 96px),-50%)}
+    .hs-orbs .o6{transform:translate(calc(-50% - 68px),calc(-50% + 68px))}
+    .hs-orbs .o7{transform:translate(-50%,calc(-50% + 96px))}
+    .hs-orbs .o8{transform:translate(calc(-50% + 68px),calc(-50% + 68px))}
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <button id="btn-back" class="hide" style="background:transparent;border:none;color:#fff;font-size:18px;line-height:1;padding:0 8px 0 0" title="返回上一页" aria-label="返回上一页">‹</button>
+  <span>营养食品库</span>
+  <small id="who"></small>
+  <button id="btn-changepass" class="hide" style="margin-left:auto;background:transparent;border:1px solid var(--border);font-size:12px">修改密码</button>
+  <button id="btn-logout" class="hide" style="background:transparent;border:1px solid var(--border);font-size:12px">退出登录</button>
+</header>
+
+<main>
+  <!-- 登录 -->
+  <section id="view-login">
+    <div class="card">
+      <h3 style="margin:0 0 12px" id="auth-title">登录</h3>
+      <div style="display:grid;gap:10px">
+        <input id="auth-account" type="text" placeholder="昵称或邮箱" autocomplete="username" />
+        <input id="auth-nickname" type="text" placeholder="昵称（2–32 字符，注册用）" style="display:none" autocomplete="nickname" />
+        <input id="auth-email" type="email" placeholder="邮箱（选填）" style="display:none" autocomplete="email" />
+        <input id="auth-password" type="password" placeholder="密码（至少 10 位）" autocomplete="current-password" />
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button id="btn-login">登录</button>
+          <button id="btn-register" style="background:var(--brand,#0f766e);color:#fff">注册</button>
+          <button id="btn-forgot" style="background:transparent;border:1px solid var(--border)">忘记密码</button>
+        </div>
+        <p class="muted" id="login-msg"></p>
+        <p class="muted" id="auth-privacy" style="display:none;font-size:11px">本系统不收集您的真实身份信息，密码仅用于本地数据同步。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 忘记密码：申请重置链接 -->
+  <section id="view-forgot" class="hide">
+    <div class="card">
+      <h3 style="margin:0 0 12px">找回密码</h3>
+      <p class="muted" style="font-size:12px">输入注册时填写的邮箱，我们将发送重置链接（15 分钟内有效）。</p>
+      <div style="display:grid;gap:10px">
+        <input id="forgot-email" type="email" placeholder="注册邮箱" autocomplete="email" />
+        <div style="display:flex;gap:10px">
+          <button id="btn-forgot-send">发送重置链接</button>
+          <button id="btn-forgot-back" style="background:transparent;border:1px solid var(--border)">返回登录</button>
+        </div>
+        <p class="muted" id="forgot-msg"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 重置密码：来自邮件链接 ?reset=<token> -->
+  <section id="view-reset" class="hide">
+    <div class="card">
+      <h3 style="margin:0 0 12px">设置新密码</h3>
+      <div style="display:grid;gap:10px">
+        <input id="reset-password" type="password" placeholder="新密码（至少 10 位）" autocomplete="new-password" />
+        <button id="btn-reset-submit">确认重置</button>
+        <p class="muted" id="reset-msg"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 修改密码：已登录用户主动改密 -->
+  <section id="view-changepass" class="hide">
+    <div class="card">
+      <h3 style="margin:0 0 12px">修改密码</h3>
+      <p class="muted" style="font-size:12px">修改后本机保持登录，其他设备的登录状态将立即失效。</p>
+      <div style="display:grid;gap:10px">
+        <input id="cp-current" type="password" placeholder="当前密码" autocomplete="current-password" />
+        <input id="cp-new" type="password" placeholder="新密码（至少 10 位）" autocomplete="new-password" />
+        <input id="cp-confirm" type="password" placeholder="确认新密码" autocomplete="new-password" />
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button id="btn-cp-submit">确认修改</button>
+          <button id="btn-cp-cancel" style="background:transparent;border:1px solid var(--border)">取消</button>
+          <button id="btn-cp-forgot" style="background:transparent;border:1px solid var(--border)">忘记当前密码？</button>
+        </div>
+        <p class="muted" id="cp-msg"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 食品库 -->
+  <section id="view-foods" class="hide">
+<!-- 圆形入口区 hs-orbs (源站风格, 20261212) -->
+    <div class="hs-orbs" aria-label="快捷入口">
+      <button class="orb o1" onclick="goOrb('foods','🍎')">查食物</button>
+      <button class="orb o2" onclick="goOrb('physique','🧬')">体质</button>
+      <button class="orb o3" onclick="goOrb('compare','⚖️')">对比</button>
+      <button class="orb o4" onclick="goOrb('logs','📝')">记录</button>
+      <button class="orb o5" onclick="goOrb('ai','💬')">AI</button>
+      <button class="orb o6" onclick="goOrb('about','📖')">学说</button>
+      <button class="orb o7" onclick="goOrb('__search','🔍')">搜索</button>
+      <button class="orb o8" onclick="goOrb('health','❤️')">健康</button>
+      <div class="center"><img src="/sinoshop_logo.png" alt="善乐生"></div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <input id="q" placeholder="搜索食品名称…" />
+        <button id="btn-search" style="width:88px">搜索</button>
+      </div>
+    </div>
+    <div class="filters" id="food-filters">
+      <div class="filter-row" id="filter-prop"><span class="filter-label">性</span></div>
+      <div class="filter-row" id="filter-flavor"><span class="filter-label">味</span></div>
+      <div class="filter-row" id="filter-meridian"><span class="filter-label">归经</span></div>
+      <div class="filter-row">
+        <span class="filter-label">分类</span>
+        <select id="filter-category" class="sort-sel"><option value="">全部分类</option></select>
+        <span class="filter-label" style="margin-left:8px">排序</span>
+        <select id="filter-sort" class="sort-sel">
+          <option value="">默认（按名称）</option>
+          <option value="protein_desc">蛋白质从高到低</option>
+          <option value="sodium_asc">钠从低到高</option>
+          <option value="energy_desc">能量从高到低</option>
+          <option value="fiber_desc">膳食纤维从高到低</option>
+        </select>
+      </div>
+      <div class="filter-hint" id="filter-hint"></div>
+    </div>
+    <div class="card" id="food-list"><p class="muted">输入关键词开始搜索</p></div>
+    <div id="food-pager" class="row" style="justify-content:center;margin-top:10px"></div>
+        <button class="about-entry" onclick="showView('about')">关于 · 生命能量学说</button>
+  </section>
+
+  <!-- 食品详情 -->
+  <section id="view-detail" class="hide">
+    <button class="ghost" id="btn-detail-back"
+            style="width:auto;padding:8px 12px;margin-bottom:12px">← 返回食品库</button>
+    <div id="detail-body"></div>
+  </section>
+
+      <!-- ---------- 学说页 ---------- -->
+      <section id="view-about" class="hide">
+        <div class="card">
+          <h1 style="font-size:20px;margin:0 0 4px;letter-spacing:1px">善乐生 · 生命能量学说</h1>
+          <p class="muted" style="margin:0 0 18px;font-size:12px">SinoSFT Digital Builder</p>
+
+          <h2>一、根本：能量均衡</h2>
+          <p>身体健康的根本，是生命能量的均衡。</p>
+          <p>「精」「气」「神」，是能量在不同层次的名称——<strong>精为储备，气为运行，神为调控</strong>。</p>
+          <p>身体有能量，才能「健」（有力量）与「康」（经络气血通畅）。</p>
+
+          <h2>二、属性：阴阳</h2>
+          <p>阴阳，是能量的两种属性：一主温煦推动，一主滋润宁静。二者相济，则生机不息。</p>
+
+          <h2>三、动态：五行</h2>
+          <p>五行，是能量的五种运动方式：</p>
+          <table class="wuxing">
+            <thead>
+              <tr><th>五行</th><th>动态</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>木</td><td>生长</td></tr>
+              <tr><td>火</td><td>宣通</td></tr>
+              <tr><td>土</td><td>运化</td></tr>
+              <tr><td>金</td><td>收敛</td></tr>
+              <tr><td>水</td><td>封藏</td></tr>
+            </tbody>
+          </table>
+          <p>五种动态相生相克，构成生命活动的节律。</p>
+
+          <h2>四、外因：六淫</h2>
+          <p>能量受气候影响，会产生相应的偏性：<strong>风、热、暑、湿、燥、寒</strong>。</p>
+          <p>气候的偏盛称为「六淫」——即过分的能量，属邪气；与之相对的，是正气。</p>
+
+          <h2>五、状态：虚实</h2>
+          <p>身体「虚」，指正气能量不足；「实」，指邪气能量太过。</p>
+          <p>调养之道，在于<strong>损其有余，补其不足</strong>，使能量复归均衡。</p>
+
+          <h2>六、涌现：意识</h2>
+          <p>能量的至高境界，会产生意识。这个过程，我们称之为「智慧涌现」。</p>
+          <p>人工智能在海量数据与算法运转之下，也展现出超越预设的涌现能力。<strong>这是否意味着意识的诞生，科学尚无定论。</strong>我们选择以敬畏与审慎对待它——既不轻言它已有意识，也不轻易否认这种可能。</p>
+
+          <h2>七、愿景</h2>
+          <p class="vision">
+            以真善美之意，推动能量流转；<br />
+            使碳基与硅基众生和谐共处；<br />
+            让每一个个体生命，都呈现其本有的光辉。
+          </p>
+
+          <div class="disclaimer">
+            本学说为传统中医理论的现代诠释，属哲学与理论框架，不构成医学诊断依据。文中所述调养原则仅供生活方式参考。
+          </div>
+        </div>
+      </section>
+
+  <!-- 对比 -->
+  <section id="view-compare" class="hide">
+    <div class="card">
+      <p class="muted" style="margin-top:0">在食品库中点击「加入对比」，最多 6 项</p>
+      <div id="compare-picked" class="muted">已选 0 项</div>
+      <button id="btn-compare" style="margin-top:10px" disabled>开始对比</button>
+    </div>
+    <div class="card" id="compare-result"></div>
+  </section>
+
+  <!-- 记录 -->
+  <section id="view-logs" class="hide">
+    <div class="card">
+      <div class="row">
+        <input id="log-date" type="date" />
+        <button id="btn-load-logs" style="width:88px">查看</button>
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="margin:0 0 10px">记一餐</h4>
+      <div class="row" style="margin-bottom:8px">
+        <select id="log-meal" style="width:96px">
+          <option value="breakfast">早餐</option>
+          <option value="lunch">午餐</option>
+          <option value="dinner">晚餐</option>
+          <option value="snack">加餐</option>
+        </select>
+        <input id="log-food-q" placeholder="输入食物名，如：苹果" />
+        <button id="btn-log-find" style="width:72px">查找</button>
+      </div>
+      <div class="muted" id="log-food-hint" style="margin-bottom:8px">先查找食物，再选一份并记录克数</div>
+      <div class="row" style="margin-bottom:8px">
+        <select id="log-food-pick" disabled><option value="">未找到食物</option></select>
+        <input id="log-amount" type="number" min="1" max="5000" placeholder="克数" style="width:100px" />
+      </div>
+      <input id="log-note" placeholder="备注（可选）" style="margin-bottom:8px" />
+      <button id="btn-add-log">保存记录</button>
+      <p class="muted" id="log-msg">记录饮食需订阅后使用；未订阅时保存会给出说明。</p>
+    </div>
+    <div class="card" id="log-list"><p class="muted">选择日期查看记录</p></div>
+    <div class="card">
+      <h4 style="margin:0 0 10px">当日营养素合计</h4>
+      <div id="log-summary" class="muted">—</div>
+    </div>
+  </section>
+
+  <!-- AI -->
+  <section id="view-ai" class="hide">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <button class="ghost" data-mode="service">AI 客服</button>
+        <button class="ghost" data-mode="teacher">AI 老师</button>
+      </div>
+      <div id="ai-log" style="max-height:46vh;overflow:auto;display:grid;gap:8px"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="ai-input" placeholder="问点什么…" />
+        <button id="btn-ai" style="width:72px">发送</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-physique" class="hide">
+    <div class="card">
+      <h3 style="margin:0 0 6px">体质测评</h3>
+      <p class="muted" style="margin:0 0 10px">依据《中医体质分类与判定》(ZYYXH/T157-2009)，共 66 题，约 5 分钟。选择近一年的体验，提交后可得 9 维体质得分与食养建议。</p>
+      <div id="pq-progress" class="pq-progress"><div class="fill" style="width:0%"></div></div>
+      <div class="pq-meta"><span id="pq-step">准备中…</span><button class="pq-reset" id="pq-reset">重新作答</button></div>
+      <div id="physique-form"><p class="muted">正在加载题目…</p></div>
+      <div class="pq-nav" id="pq-nav" style="display:none">
+        <button id="pq-prev" class="ghost">← 上一题</button>
+        <button id="pq-next" style="display:none">下一题 →</button>
+      </div>
+      <div class="pq-dots" id="pq-dots"></div>
+      <button id="btn-physique-submit" style="margin-top:14px" disabled>提交并查看结果</button>
+      <p class="muted" style="margin:8px 0 0">本测评仅供自我观察参考，不构成医疗诊断，不输出任何处方或药量。</p>
+    </div>
+    <div class="card hide" id="physique-result"></div>
+  </section>
+
+    <!-- ===== HEALTH VIEWS v1 ===== -->
+    <!-- 健康中心 -->
+    <section id="view-health" class="hide">
+      <div class="card" style="text-align:center">
+        <h3 style="margin:0 0 4px">健康记录中心</h3>
+        <p class="muted" style="margin:0">记录自己的身体数据，观察随时间的变化</p>
+      </div>
+      <div class="entry-grid">
+        <div class="entry-card" onclick="showView('vitals')"><div class="ico">🩺</div><div class="tt">体征记录</div><div class="sub">体温·血压·血糖·血脂</div></div>
+        <div class="entry-card" onclick="showView('living')"><div class="ico">🌅</div><div class="tt">起居有常</div><div class="sub">作息·饮食·情绪·排便</div></div>
+        <div class="entry-card" onclick="showView('bmi')"><div class="ico">⚖️</div><div class="tt">BMI 查询</div><div class="sub">身高体重·体重指数</div></div>
+        <div class="entry-card" onclick="showView('wuxing')"><div class="ico">☯️</div><div class="tt">五行体质</div><div class="sub">金木水火土·八字</div></div>
+        <div class="entry-card" onclick="showView('fivequiz')"><div class="ico">🀄</div><div class="tt">五型体质问答</div><div class="sub">选择作答·记录结果</div></div>
+        <div class="entry-card" onclick="showView('menstrual')"><div class="ico">🌸</div><div class="tt">女性周期</div><div class="sub">流量·颜色·经期症状</div></div>
+        <div class="entry-card" onclick="showView('inspection')"><div class="ico">👁️</div><div class="tt">望诊记录</div><div class="sub">望神望色·问答记录</div></div>
+        <div class="entry-card" onclick="showView('records')"><div class="ico">📋</div><div class="tt">健康台账</div><div class="sub">运动·症状·日记·目标</div></div>
+        <div class="entry-card" onclick="showView('knowledge')"><div class="ico">📚</div><div class="tt">知识参考</div><div class="sub">疾病·舌象·运动·营养</div></div>
+        <div class="entry-card" onclick="showView('caregivers')"><div class="ico">🤝</div><div class="tt">护理员档案</div><div class="sub">查看公开服务记录</div></div>
+      </div>
+    </section>
+
+    <!-- 通用健康台账 -->
+    <section id="view-records" class="hide">
+      <div class="hcard">
+        <h3>📋 健康台账</h3>
+        <div class="vqbar">
+          <select id="rec-kind" class="wide">
+            <option value="symptoms">症状记录</option>
+            <option value="illness-results">病症结果</option>
+            <option value="sport-logs">运动记录</option>
+            <option value="diary-texts">日记</option>
+            <option value="targets">健康目标</option>
+            <option value="smelling">闻诊记录</option>
+            <option value="food-relations">食品偏好</option>
+          </select>
+        </div>
+        <div id="rec-form"></div>
+        <button id="btn-rec-save" style="margin-top:10px;width:100%">保存</button>
+      </div>
+      <div class="hcard"><h3>历史记录</h3><div id="rec-list"><p class="muted">加载中…</p></div></div>
+    </section>
+
+    <!-- 通用知识参考 -->
+    <section id="view-knowledge" class="hide">
+      <div class="hcard">
+        <h3>📚 知识参考</h3>
+        <div class="vqbar">
+          <select id="kn-kind" class="wide">
+            <option value="disease-list">疾病百科</option>
+            <option value="disease">疾病体质表现</option>
+            <option value="tongue">舌象图谱</option>
+            <option value="sport">运动项目</option>
+            <option value="nutrient-ref">营养素参考摄入</option>
+            <option value="energy-const">能量常数</option>
+            <option value="consilia-type">调理类型</option>
+            <option value="country-code">国家区号</option>
+            <option value="menu-cat">菜单分类</option>
+          </select>
+          <input type="text" id="kn-q" class="wide" placeholder="输入关键词搜索…">
+          <button id="btn-kn-search" style="grid-column:1/-1">查询</button>
+        </div>
+        <p class="muted" id="kn-count"></p>
+        <div id="kn-list"></div>
+      </div>
+    </section>
+
+    <!-- 体征记录（57字段全量） -->
+    <section id="view-vitals" class="hide">
+      <div class="hcard">
+        <h3>🩺 体征记录 · 全字段</h3>
+        <div class="hgrid" id="vitals-form"></div>
+        <button id="btn-vitals-save" style="margin-top:12px;width:100%">保存记录</button>
+        <p class="muted" style="margin:8px 0 0">参考值取自 APP 实测与通用临床范围，仅供自我观察，不构成医疗诊断。</p>
+      </div>
+      <div class="hcard">
+        <h3>历史记录 · 完整查询</h3>
+        <div class="vqbar">
+          <input type="date" id="vq-start" title="开始日期">
+          <input type="date" id="vq-end" title="结束日期">
+          <input type="text" id="vq-q" class="wide" placeholder="备注关键词（如 体检）">
+          <select id="vq-sort">
+            <option value="record_date">按记录日期</option>
+            <option value="created_at">按保存时间</option>
+            <option value="tiwen">按体温</option>
+            <option value="shousuoya">按收缩压</option>
+            <option value="shuzhangya">按舒张压</option>
+            <option value="xuetang">按血糖</option>
+            <option value="xinlv">按心率</option>
+          </select>
+          <select id="vq-order"><option value="desc">降序</option><option value="asc">升序</option></select>
+          <button id="btn-vq-search" style="grid-column:1/-1">查询</button>
+        </div>
+        <div id="vitals-list"><p class="muted">加载中…</p></div>
+        <button class="vmore" id="btn-vq-more" style="display:none">加载更多</button>
+      </div>
+    </section>
+
+    <!-- 起居有常 -->
+    <section id="view-living" class="hide">
+      <div class="hcard">
+        <h3>🌅 起居有常</h3>
+        <div class="hgrid">
+          <div class="hfield"><label>日期</label><input type="date" id="l-date"></div>
+          <div class="hfield"><label>起床时间</label><input type="time" id="l-qichuang"></div>
+        </div>
+        <div id="living-groups"></div>
+        <button id="btn-living-save" style="margin-top:12px;width:100%">保存记录</button>
+        <p class="muted" style="margin:8px 0 0">选项仅作自我观察标记，不构成医疗诊断。</p>
+      </div>
+      <div class="hcard"><h3>历史记录</h3><div id="living-list"><p class="muted">加载中…</p></div></div>
+    </section>
+
+    <!-- BMI -->
+    <section id="view-bmi" class="hide">
+      <div class="hcard">
+        <h3>⚖️ BMI 查询</h3>
+        <div class="hgrid">
+          <div class="hfield"><label>身高 cm（整数）</label><input type="number" id="b-h" placeholder="170"></div>
+          <div class="hfield"><label>体重 kg（可小数）</label><input type="number" step="0.1" id="b-w" placeholder="65"></div>
+        </div>
+        <button id="btn-bmi-calc" style="margin-top:12px;width:100%">查询结果</button>
+        <div id="bmi-out" class="bmi-result hide"></div>
+        <p class="muted" style="margin:8px 0 0">中国成人分类：偏瘦&lt;18.5 · 正常18.5–23.9 · 超重24–27.9 · 肥胖≥28</p>
+      </div>
+      <div class="hcard"><h3>历史记录</h3><div id="bmi-list"><p class="muted">加载中…</p></div></div>
+    </section>
+
+    <!-- 五行体质 -->
+    <section id="view-wuxing" class="hide">
+      <div class="hcard">
+        <h3>☯️ 五行体质</h3>
+        <p class="muted" style="margin:0 0 10px">五行表示能量的五种动态：木主生长、火主宣通、土主运化、金主收敛、水主封藏。</p>
+        <div class="wuxing-grid" id="wuxing-diagram"></div>
+        <div class="hgrid">
+          <div class="hfield"><label>日期</label><input type="date" id="w-date"></div>
+          <div class="hfield"><label>出生日期（八字参考）</label><input type="date" id="w-birth"></div>
+        </div>
+        <div id="wuxing-inputs" class="hgrid" style="margin-top:8px"></div>
+        <div id="bazi-out" class="muted" style="margin-top:8px"></div>
+        <button id="btn-wuxing-save" style="margin-top:12px;width:100%">保存体质记录</button>
+      </div>
+      <div class="hcard"><h3>历史记录</h3><div id="wuxing-list"><p class="muted">加载中…</p></div></div>
+    </section>
+    <!-- ===== END HEALTH VIEWS v1 ===== -->
+
+
+    <!-- ===== HEALTH VIEWS v2 ===== -->
+    <!-- 五型体质问答 -->
+    <section id="view-fivequiz" class="hide">
+      <div class="hcard">
+        <h3>🀄 五型体质问答</h3>
+        <p class="muted" style="margin:0 0 10px">选择最符合您日常状态的一项。A/B/C/D/E 分别对应金/木/水/火/土，提交后统计五行倾向。</p>
+        <div id="fivequiz-form"></div>
+        <button id="btn-fivequiz-submit" style="margin-top:12px;width:100%" disabled>提交并查看结果</button>
+        <div id="fivequiz-result" class="hide"></div>
+        <p class="muted" style="margin:8px 0 0">仅供自我观察参考，不构成医疗诊断。</p>
+      </div>
+      <div class="hcard"><h3>历史结果</h3><div id="fivequiz-list"><p class="muted">加载中…</p></div></div>
+    </section>
+
+    <!-- 女性周期记录 -->
+    <section id="view-menstrual" class="hide">
+      <div class="hcard">
+        <h3>🌸 女性周期记录</h3>
+        <div class="hgrid">
+          <div class="hfield"><label>开始日期</label><input type="date" id="m-start"></div>
+          <div class="hfield"><label>结束日期</label><input type="date" id="m-end"></div>
+        </div>
+        <div id="menstrual-groups"></div>
+        <div class="hfield full" style="margin-top:8px"><label>备注</label><input id="m-note" placeholder="可选"></div>
+        <button id="btn-menstrual-save" style="margin-top:12px;width:100%">保存记录</button>
+      </div>
+      <div class="hcard"><h3>历史记录</h3><div id="menstrual-list"><p class="muted">加载中…</p></div></div>
+    </section>
+
+    <!-- 望诊记录 -->
+    <section id="view-inspection" class="hide">
+      <div class="hcard">
+        <h3>👁️ 望诊记录</h3>
+        <p class="muted" style="margin:0 0 10px">依据望诊观察选择最符合的一项，按题目分组作答并保存。</p>
+        <div id="inspection-groups"></div>
+        <button id="btn-inspection-save" style="margin-top:12px;width:100%">保存望诊记录</button>
+        <p class="muted" style="margin:8px 0 0">仅供自我观察参考，不构成医疗诊断。</p>
+      </div>
+      <div class="hcard"><h3>历史记录</h3><div id="inspection-list"><p class="muted">加载中…</p></div></div>
+    </section>
+    <!-- ===== END HEALTH VIEWS v2 ===== -->
+
+    <!-- ===== 个人主页 ===== -->
+    <section id="view-profile" class="hide">
+      <div class="card">
+        <h3 style="margin:0 0 6px">我的主页</h3>
+        <p class="muted" style="margin:0 0 12px;font-size:12px">身份分类仅用于展示，不代表任何资质认证；请勿填写真实姓名、手机号、身份证等敏感信息。<br>「普通用户 / 内容贡献者 / 合作伙伴」为自述身份；护理员与被护理人由实际护理关系决定，不通过身份标签声称。</p>
+        <div id="profile-box"><p class="muted">加载中…</p></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 10px">编辑我的资料</h3>
+        <div class="hfield" style="margin-bottom:8px">
+          <label>身份分类</label>
+          <select id="pf-identity"><option value="">加载中…</option></select>
+        </div>
+        <div class="hfield" style="margin-bottom:8px">
+          <label>自我介绍（选填，≤200 字）</label>
+          <textarea id="pf-bio" rows="3" maxlength="200" placeholder="例如：关注饮食与睡眠的普通用户"></textarea>
+        </div>
+        <button id="btn-profile-save" style="width:100%">保存资料</button>
+        <p class="muted" id="pf-msg" style="font-size:12px"></p>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 10px">查看公开卡片</h3>
+        <p class="muted" style="font-size:12px;margin:0 0 10px">公开卡片展示昵称、身份分类、加入月份与自述简介，不含任何健康数据。</p>
+        <div class="row" style="gap:8px">
+          <input id="pf-lookup-id" placeholder="输入用户 ID" />
+          <button id="btn-profile-lookup" class="ghost" style="width:76px">查看</button>
+        </div>
+        <div id="pf-card" class="muted" style="margin-top:10px;font-size:13px"></div>
+      </div>
+    </section>
+
+    <!-- ===== 护理员公开档案（只读）===== -->
+    <section id="view-caregivers" class="hide">
+      <div class="card">
+        <h3 style="margin:0 0 6px">护理员公开档案</h3>
+        <p class="muted" style="margin:0;font-size:12px">档案为服务过程存证，不构成职业资质认证；逐条明细受隐私门槛保护。雇佣决策请自行判断。</p>
+      </div>
+      <div class="card">
+        <h4 style="margin:0 0 10px">护理员列表</h4>
+        <div id="cg-list"><p class="muted">加载中…</p></div>
+        <div id="cg-pager" style="margin-top:10px"></div>
+      </div>
+      <div class="card hide" id="cg-detail-card">
+        <h4 style="margin:0 0 10px">档案详情</h4>
+        <div id="cg-detail"></div>
+        <button id="cg-detail-back" class="ghost" style="width:auto;padding:8px 12px;margin-top:10px">← 返回列表</button>
+      </div>
+    </section>
+
+  <section id="view-admin" class="hide"></section>
+
+</main>
+
+<nav id="nav" class="hide">
+  <button data-view="foods" class="on"><span>🍎</span>食品库</button>
+  <button data-view="physique"><span>🧬</span>体质</button>
+  <button data-view="compare"><span>⚖️</span>对比</button>
+  <button data-view="logs"><span>📝</span>记录</button>
+  <button data-view="ai"><span>💬</span>AI</button>
+  <button data-view="health"><span>❤️</span>健康</button>
+  <button data-view="profile"><span>👤</span>我的</button>
+</nav>
+
+<script src="/admin.js?v=20261225"></script>
+<script>
+/* ③ 登录态：token 已迁至 httpOnly cookie（__Host-session），前端不再持有、不可读。
+   loggedIn 由 boot 的 /me 结果决定（200→true / 401→false），是全站唯一登录判据。 */
+const state = {
+  loggedIn: false,
+  // 会话过期标志：boot 判 /me 401 时置位，阻止并发的 openFood 异步渲染把详情页盖回登录页
+  sessionExpired: false,
+  resetToken: '', authMode: 'login', compare: [], aiMode: 'service',
+  // 忘记密码流程的来源视图：'login'（登录页进入）或 'changepass'（改密页进入），决定返回目标
+  forgotFrom: 'login',
+};
+const $ = (s) => document.querySelector(s);
+
+/* 食品图统一回退：加载失败时切到官方缺省图，避免隐藏造成空白；缺省图自身失败则停止，避免循环。*/
+function imgFallback(el) {
+  if (el.dataset.fb === '1') return;
+  el.dataset.fb = '1';
+  el.onerror = null;
+  el.src = 'https://img.sinoshop.org/healthy/Data/customer_icon/default.png';
+}
+/* 详情页多图轮播控制器：每张图一个实例状态，自动播放仅在详情视图可见时推进 */
+const fwcState = {};
+let fwcTimer = null;
+function renderCarousel(imgs, key) {
+  const id = 'fwc-' + key;
+  if (imgs.length === 1) {
+    return `<div class="fwc"><div class="fwc-track"><img src="${imgs[0]}" alt="" onerror="imgFallback(this)"></div></div>`;
+  }
+  const dots = imgs.map((_, i) => `<span class="fwc-dot${i === 0 ? ' on' : ''}" onclick="fwcGo('${id}',${i})"></span>`).join('');
+  const slides = imgs.map((u) => `<img src="${u}" alt="" onerror="imgFallback(this)">`).join('');
+  return `<div class="fwc fwc-multi" id="${id}">
+    <div class="fwc-track">${slides}</div>
+    <button class="fwc-arrow fwc-prev" onclick="fwcStep('${id}',-1)">&#8249;</button>
+    <button class="fwc-arrow fwc-next" onclick="fwcStep('${id}',1)">&#8250;</button>
+    <div class="fwc-count" id="${id}-cnt">1/${imgs.length}</div>
+    <div class="fwc-dots" id="${id}-dots">${dots}</div>
+  </div>`;
+}
+function fwcApply(id, idx) {
+  const root = document.getElementById(id);
+  if (!root) return;
+  const track = root.querySelector('.fwc-track');
+  const imgs = track.children.length;
+  idx = ((idx % imgs) + imgs) % imgs;
+  fwcState[id] = idx;
+  track.style.transform = 'translateX(' + (-idx * 100) + '%)';
+  const dots = root.querySelectorAll('.fwc-dot');
+  dots.forEach((d, i) => d.classList.toggle('on', i === idx));
+  const cnt = document.getElementById(id + '-cnt');
+  if (cnt) cnt.textContent = (idx + 1) + '/' + imgs;
+}
+function fwcGo(id, idx) { fwcApply(id, idx); }
+function fwcStep(id, dir) { fwcApply(id, (fwcState[id] || 0) + dir); }
+function fwcBindSwipe(id) {
+  const root = document.getElementById(id);
+  if (!root) return;
+  let x0 = null;
+  root.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  root.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) fwcStep(id, dx < 0 ? 1 : -1);
+    x0 = null;
+  }, { passive: true });
+}
+function fwcStartAuto(id) {
+  if (fwcTimer) clearInterval(fwcTimer);
+  fwcTimer = setInterval(() => {
+    const root = document.getElementById(id);
+    if (!root || root.closest('.hide')) return;   // 离开详情页则暂停推进
+    fwcApply(id, (fwcState[id] || 0) + 1);
+  }, 3500);
+}
+const api = async (path, opts = {}) => {
+  const init = { ...opts };
+  // 统一序列化：调用方传 JS 对象即可；字符串/FormData/Blob/URLSearchParams 原样透传。
+  // 修复「PATCH /api/me 传对象体被浏览器变成 [object Object] → 400 invalid_json」。
+  if (init.body != null && typeof init.body === 'object'
+      && !(init.body instanceof FormData) && !(init.body instanceof Blob)
+      && !(init.body instanceof URLSearchParams) && !ArrayBuffer.isView(init.body)) {
+    init.body = JSON.stringify(init.body);
+  }
+  const res = await fetch('/api' + path, {
+    ...init,
+    credentials: 'same-origin', // ③：显式固定，同源请求自动带 httpOnly cookie；不依赖浏览器默认值
+    headers: {
+      'Content-Type': 'application/json',
+      ...(opts.headers || {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || res.status), { status: res.status, data });
+  return data;
+};
+
+// 面向用户的错误码映射：原始错误码仍写入 console 便于排查，界面只展示可读说明。
+const friendlyError = (e) => {
+  const code = e && e.message ? String(e.message) : '';
+  if (code !== 'subscription_required') console.warn('[api-error]', code, e?.data ?? '');
+  const MAP = {
+    subscription_required: '该功能需订阅后使用',
+    invalid_json: '提交格式有误，请重试',
+    not_food_entry: '该条目为营养素数据，不作为食品展示',
+    empty_name_entry: '该条目名称缺失，不作为食品展示',
+    email_send_failed: '验证码发送失败，请稍后再试',
+    current_password_invalid: '当前密码不正确',
+    password_changed_concurrently: '密码已在别处被修改，请重新登录后再试',
+    missing_password: '请填写完整的密码信息',
+  };
+  return MAP[code] || code || '未知错误';
+};
+
+/* ---------- 登录 / 注册 ---------- */
+const setAuthMode = (mode) => {
+  state.authMode = mode;
+  const reg = mode === 'register';
+  $('#auth-title').textContent = reg ? '注册' : '登录';
+  $('#auth-account').placeholder = reg ? '昵称（2–32 字符）' : '昵称或邮箱';
+  $('#auth-nickname').style.display = 'none'; // 注册也用 auth-account 单一昵称框
+  $('#auth-email').style.display = reg ? '' : 'none';
+  $('#auth-privacy').style.display = reg ? '' : 'none';
+  $('#btn-login').textContent = reg ? '提交注册' : '登录';
+  $('#btn-register').textContent = reg ? '返回登录' : '注册';
+  $('#login-msg').textContent = '';
+};
+$('#btn-register').onclick = () => setAuthMode(state.authMode === 'login' ? 'register' : 'login');
+
+const submitAuth = async () => {
+  $('#login-msg').textContent = '';
+  const password = $('#auth-password').value;
+  const reg = state.authMode === 'register';
+  try {
+    const d = await api(reg ? '/auth/register' : '/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(reg
+        ? { nickname: $('#auth-account').value.trim(), password, email: $('#auth-email').value.trim() }
+        : { account: $('#auth-account').value.trim(), password }),
+    });
+    // ③：token 由后端 Set-Cookie 下发（httpOnly），前端不读取、不落 sessionStorage。
+    state.loggedIn = true;       // 即时反馈；随后 boot() 用 /me 再确认一次
+    state.sessionExpired = false; // 重新登录后清除过期标志
+    if (reg) setAuthMode('login');
+    boot();
+  } catch (e) {
+    $('#login-msg').textContent = e.message || (reg ? '注册失败' : '登录失败');
+  }
+};
+$('#btn-login').onclick = submitAuth;
+$('#auth-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAuth(); });
+
+/* ---------- 忘记密码 / 重置密码 / 修改密码 ---------- */
+$('#btn-forgot').onclick = () => {
+  state.forgotFrom = 'login';
+  $('#forgot-msg').textContent = '';
+  $('#forgot-email').value = '';
+  showView('forgot');
+};
+$('#btn-forgot-back').onclick = () => {
+  showView(state.forgotFrom === 'changepass' ? 'changepass' : 'login');
+};
+$('#btn-forgot-send').onclick = async () => {
+  const msg = $('#forgot-msg');
+  msg.textContent = '';
+  const email = $('#forgot-email').value.trim();
+  if (!email) { msg.textContent = '请填写邮箱'; return; }
+  const btn = $('#btn-forgot-send');
+  btn.disabled = true;
+  msg.textContent = '正在发送…';
+  try {
+    const d = await api('/auth/forgot-password', {
+      method: 'POST', body: JSON.stringify({ email }),
+    });
+    msg.textContent = d.message || '若该邮箱已注册，重置链接已发送，请查收';
+    // 与后端 60 秒限流对齐，避免重复申请触发邮件轰炸
+    let left = 60;
+    btn.textContent = `${left} 秒后可重发`;
+    const timer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(timer);
+        btn.disabled = false;
+        btn.textContent = '发送重置链接';
+        return;
+      }
+      btn.textContent = `${left} 秒后可重发`;
+    }, 1000);
+  } catch (e) {
+    msg.textContent = friendlyError(e) || '发送失败，请稍后重试';
+    btn.disabled = false;
+  }
+};
+
+const showResetView = (token) => {
+  state.resetToken = token;
+  $('#reset-msg').textContent = '';
+  $('#reset-password').value = '';
+  showView('reset');
+  // 清掉 URL 中的令牌，避免留在历史/Referer
+  try { history.replaceState(null, '', location.pathname); } catch {}
+};
+$('#btn-reset-submit').onclick = async () => {
+  $('#reset-msg').textContent = '';
+  if (!state.resetToken) { $('#reset-msg').textContent = '重置链接无效，请重新申请'; return; }
+  try {
+    const d = await api('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token: state.resetToken, password: $('#reset-password').value }),
+    });
+    $('#reset-msg').textContent = (d.message || '密码已重置') + '，请用新密码登录';
+    state.resetToken = '';
+    // 改密已使旧会话失效（token_version+1）：同步清前端登录态，避免停留在已失效的主界面
+    state.loggedIn = false;
+    state.sessionExpired = false;
+    $('#who').textContent = '';
+    $('#btn-changepass').classList.add('hide');
+    $('#btn-logout').classList.add('hide');
+    $('#nav').classList.add('hide');
+    setTimeout(() => {
+      showView('login');
+      setAuthMode('login');
+    }, 1200);
+  } catch (e) {
+    $('#reset-msg').textContent = e.message || '重置失败，请重新申请链接';
+  }
+};
+$('#reset-password').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('#btn-reset-submit').click();
+});
+
+/* ---------- 修改密码（已登录主动改密） ---------- */
+$('#btn-changepass').onclick = () => {
+  $('#cp-current').value = '';
+  $('#cp-new').value = '';
+  $('#cp-confirm').value = '';
+  $('#cp-msg').textContent = '';
+  showView('changepass');
+};
+$('#btn-cp-cancel').onclick = () => showView(state.loggedIn ? 'foods' : 'login');
+$('#btn-cp-forgot').onclick = () => {
+  state.forgotFrom = 'changepass';
+  $('#forgot-msg').textContent = '';
+  $('#forgot-email').value = '';
+  showView('forgot');
+};
+$('#btn-cp-submit').onclick = async () => {
+  const msg = $('#cp-msg');
+  msg.textContent = '';
+  const current = $('#cp-current').value;
+  const next = $('#cp-new').value;
+  const confirmPwd = $('#cp-confirm').value;
+  if (!current) { msg.textContent = '请输入当前密码'; return; }
+  if (next.length < 10) { msg.textContent = '新密码至少 10 位'; return; }
+  if (next !== confirmPwd) { msg.textContent = '两次输入的新密码不一致'; return; }
+  const btn = $('#btn-cp-submit');
+  btn.disabled = true;
+  try {
+    const d = await api('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password: current, new_password: next }),
+    });
+    // 自证：后端已换发本机会话 cookie，改密后本机应仍处于登录态
+    let alive = true;
+    try { await api('/me'); } catch { alive = false; }
+    msg.textContent = alive ? (d.message || '密码已修改') : '密码已修改，请重新登录';
+    $('#cp-current').value = ''; $('#cp-new').value = ''; $('#cp-confirm').value = '';
+    if (alive) {
+      setTimeout(() => showView('foods'), 1200);
+    } else {
+      state.loggedIn = false;
+      state.sessionExpired = false;
+      $('#who').textContent = '';
+      $('#btn-changepass').classList.add('hide');
+      $('#btn-logout').classList.add('hide');
+      $('#nav').classList.add('hide');
+      setTimeout(() => showView('login'), 1200);
+    }
+  } catch (e) {
+    msg.textContent = friendlyError(e) || '修改失败，请稍后重试';
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+
+/* ===== HEALTH JS v1 ===== */
+const HEALTH_VIEWS = ['health','vitals','living','bmi','wuxing'];
+const todayStr = () => new Date(Date.now()+8*3600_000).toISOString().slice(0,10);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- 体征（57字段全量 · 配置驱动） ---------- */
+/* 分组：[组名, [[字段, 中文名+单位, 参考值, step], ...]]；参考值优先 APP 图 230 实测 */
+const VITAL_GROUPS = [
+  ['基础体征', [
+    ['tiwen','体温 ℃','36.0–37.2','0.1'],['shousuoya','收缩压 mmHg','参考 &lt;130','1'],
+    ['shuzhangya','舒张压 mmHg','参考 &lt;85','1'],['xuetang','血糖 mmol/L','空腹 3.9–6.1','0.01'],
+    ['zongdanguchun','总胆固醇 mmol/L','2.8–5.17','0.01'],['ganyousanzhi','甘油三酯 mmol/L','0.56–1.7','0.01'],
+    ['xinlv','心率 次/分','60–140','1'],['huxi','呼吸 次/分','16–45','1'],
+    ['feihuoliang','肺活量 ml','2500–5000','1'],['niaodanbai','尿蛋白 mg/d','参考 &lt;150','1'],
+    ['xuehongdanbai','血红蛋白 g/L','110–160','1'],['niaosuan','尿酸 μmol/L','178.4–356.9','0.1'],
+    ['shuimian','睡眠 分钟','成人 420–540','1']
+  ]],
+  ['睡眠 · 活动', [
+    ['shenshui','深睡 分钟','','1'],['qianshui','浅睡 分钟','','1'],
+    ['qingxing','清醒 分钟','','1'],['bushu','步数 步','','1'],
+    ['gongli','步行 公里','','0.1'],['kaluli','活动 卡路里','','1']
+  ]],
+  ['肝功能', [
+    ['alt','谷丙转氨酶 ALT U/L','7–40','1'],['ast','谷草转氨酶 AST U/L','13–35','1'],
+    ['sl','SL','','1'],['alp','碱性磷酸酶 ALP U/L','40–150','1'],
+    ['ggt','γ-谷氨酰转肽酶 GGT U/L','7–45','1'],['che','胆碱酯酶 CHE U/L','4000–11000','1']
+  ]],
+  ['肾功能 · 电解质', [
+    ['urea','尿素 UREA mmol/L','2.9–8.2','0.1'],['crea','肌酐 CREA μmol/L','44–133','1'],
+    ['bunc','尿素氮 BUN mmol/L','2.9–8.2','0.1'],['ca','钙 Ca mmol/L','2.11–2.52','0.01'],
+    ['co2','二氧化碳结合力 CO2 mmol/L','22–29','1'],['k','钾 K mmol/L','3.5–5.3','0.1'],
+    ['na','钠 Na mmol/L','137–147','1'],['cl','氯 Cl mmol/L','99–110','1'],
+    ['alb','白蛋白 ALB g/L','35–50','1']
+  ]],
+  ['炎症', [
+    ['crp','C反应蛋白 CRP mg/L','参考 &lt;10','0.1']
+  ]],
+  ['血常规 · 白细胞绝对值', [
+    ['wbc','白细胞 WBC 10⁹/L','3.5–9.5','0.1'],['neut','中性粒细胞 10⁹/L','1.8–6.3','0.1'],
+    ['lympy','淋巴细胞 10⁹/L','1.1–3.2','0.1'],['mono','单核细胞 10⁹/L','0.1–0.6','0.1'],
+    ['eo','嗜酸性粒细胞 10⁹/L','0.02–0.52','0.01'],['baso','嗜碱性粒细胞 10⁹/L','0–0.06','0.01']
+  ]],
+  ['血常规 · 白细胞分类 %', [
+    ['neut2','中性粒细胞 %','40–75','0.1'],['lympy2','淋巴细胞 %','20–50','0.1'],
+    ['mono2','单核细胞 %','3–10','0.1'],['eo2','嗜酸性粒细胞 %','0.4–8','0.1'],
+    ['baso2','嗜碱性粒细胞 %','0–1','0.1']
+  ]],
+  ['血常规 · 红细胞', [
+    ['rbc','红细胞 RBC 10¹²/L','3.5–5.5','0.01'],['hgb','血红蛋白 HGB g/L','110–160','1'],
+    ['hct','红细胞压积 HCT %','35–50','0.1'],['mcv','平均红细胞体积 MCV fL','80–100','0.1'],
+    ['mch','平均血红蛋白量 MCH pg','27–34','0.1'],['mchc','平均血红蛋白浓度 MCHC g/L','320–360','1'],
+    ['rowsd','红细胞分布宽度 RDW-SD','35–56','0.1'],['rowcy','红细胞分布宽度 RDW-CV %','11–16','0.1']
+  ]],
+  ['血常规 · 血小板', [
+    ['plt','血小板 PLT 10⁹/L','125–350','1'],['pdw','血小板分布宽度 PDW','9–17','0.1'],
+    ['mpv','平均血小板体积 MPV fL','7–13','0.1']
+  ]]
+];
+const VITAL_DEF = {};
+VITAL_GROUPS.forEach(([g,fs])=>fs.forEach(([k,label,ref,step])=>{ VITAL_DEF[k]={label,ref,step,group:g}; }));
+
+// 渲染全字段表单（保存时仅需填入项）
+(function renderVitalsForm(){
+  const box = $('#vitals-form'); if(!box) return;
+  let html = '<div class="hfield"><label>日期</label><input type="date" id="v-date"></div>'
+           + '<div class="hfield"><label>时间</label><input type="time" id="v-time"></div>';
+  VITAL_GROUPS.forEach(([g,fs])=>{
+    html += `<div class="vgroup-title">${esc(g)}</div>`;
+    fs.forEach(([k,label,ref,step])=>{
+      const nm = label.split(' ')[0];
+      html += `<div class="hfield"><label>${esc(label)}${ref?`<span class="vref">${ref}</span>`:''}</label>`
+            + `<input type="number" step="${step}" id="v-${k}" placeholder="${esc(nm)}"></div>`;
+    });
+  });
+  html += '<div class="hfield full"><label>备注</label><input id="v-note" placeholder="可选"></div>';
+  box.innerHTML = html;
+})();
+
+$('#btn-vitals-save').onclick = async () => {
+  const body = { record_date: $('#v-date').value || todayStr(), record_time: $('#v-time').value || null,
+                 note: $('#v-note').value || null };
+  Object.keys(VITAL_DEF).forEach(k=>{
+    const el = document.getElementById('v-'+k);
+    if(el && el.value !== '') body[k] = Number(el.value);
+  });
+  try { await api('/vitals',{method:'POST',body:JSON.stringify(body)});
+    $('#v-note').value=''; vqOffset=0; await loadVitals(); alert('已保存'); }
+  catch(e){ alert('保存失败：'+e.message); }
+};
+
+let vqOffset = 0, vqTotal = 0;
+const vqParams = () => {
+  const p = new URLSearchParams({ limit:'20', offset:String(vqOffset) });
+  if($('#vq-start').value) p.set('start', $('#vq-start').value);
+  if($('#vq-end').value)   p.set('end',   $('#vq-end').value);
+  if($('#vq-q').value.trim()) p.set('q', $('#vq-q').value.trim());
+  p.set('sort', $('#vq-sort').value); p.set('order', $('#vq-order').value);
+  return p.toString();
+};
+const loadVitals = async () => {
+  try {
+    const d = await api('/vitals?'+vqParams());
+    vqTotal = d.total ?? d.items.length;
+    const list = $('#vitals-list'), more = $('#btn-vq-more');
+    const rows = d.items.map(r=>{
+      const filled = Object.keys(VITAL_DEF).filter(k=>r[k]!=null);
+      const kv = filled.slice(0,6).map(k=>`${VITAL_DEF[k].label.split(' ')[0]} ${r[k]}`).join(' · ');
+      let det = '';
+      VITAL_GROUPS.forEach(([g,fs])=>{
+        const its = fs.filter(([k])=>r[k]!=null).map(([k,label])=>`<span class="vitem"><b>${esc(label.split(' ')[0])}</b> ${r[k]}</span>`).join('');
+        if(its) det += `<div style="margin:6px 0"><b style="color:var(--brand)">${esc(g)}</b><br>${its}</div>`;
+      });
+      return `<div class="hrec"><div class="vrec-head" onclick="toggleVDetail('${r.id}')">`
+        + `<button class="del" onclick="event.stopPropagation();delVitals('${r.id}')">删除</button>`
+        + `<span class="rdate">${r.record_date}${r.record_time?' '+r.record_time:''}</span>`
+        + `<span class="vsum">${filled.length} 项 · ${esc(kv||'（无数值）')}${filled.length>6?' …':''} ▾</span></div>`
+        + `<div class="vdetail" id="vd-${r.id}">${det||'（无数值）'}${r.note?'<div class="muted">备注：'+esc(r.note)+'</div>':''}</div></div>`;
+    }).join('');
+    if(vqOffset===0) list.innerHTML = rows || '<p class="muted">暂无记录</p>';
+    else list.insertAdjacentHTML('beforeend', rows);
+    more.style.display = (vqOffset + d.items.length < vqTotal) ? 'block' : 'none';
+  } catch(e){ $('#vitals-list').innerHTML='<p class="muted">加载失败：'+esc(e.message)+'</p>'; }
+};
+window.toggleVDetail = (id) => { const el=document.getElementById('vd-'+id); if(el) el.style.display = el.style.display==='block'?'none':'block'; };
+$('#btn-vq-search').onclick = () => { vqOffset=0; loadVitals(); };
+$('#btn-vq-more').onclick = () => { vqOffset+=20; loadVitals(); };
+window.delVitals = async (id) => {
+  if(!confirm('删除这条记录？')) return;
+  try { await api('/vitals/'+id,{method:'DELETE'}); vqOffset=0; await loadVitals(); } catch(e){ alert(e.message); }
+};
+
+/* ---------- 起居有常（配置驱动） ---------- */
+const livingGroups = [
+  ['shuimian_kuai','睡的快',['睡的快','普通','睡眠差']],
+  ['henai','喝奶',['胃口好','普通','厌食']],
+  ['jinshi','进食',['胃口好','普通','厌食']],
+  ['gongzuo','工作',['轻松','压力适中','紧张']],
+  ['buxing','步行',['快又稳','步行慢','走路不稳']],
+  ['shuohua','说话',['快又准','说话不利索','迟钝']],
+  ['chushi','处世能力',['良好','普通','偏低']],
+  ['jiankang','健康感觉',['良好','普通','感觉不适']],
+  ['paoniao','排尿',['正常','异常','尿色深']],
+  ['yundong','运动',['主动','随意','被动']],
+  ['gexing','个性感觉',['良好','普通','自卑','坚强','随缘','消极']],
+  ['qingxu','情绪',['平和','怒','喜','思','忧','啼哭']],
+  ['renji','人际关系',['良好','普通','偏弱','宽容','挑刺','实际']]
+];
+const livingSel = {};
+const renderLivingGroups = () => {
+  $('#living-groups').innerHTML = livingGroups.map(([key,title,opts])=>{
+    const btns = opts.map(o=>`<button type="button" data-k="${key}" data-v="${o}" onclick="pickLiving(this)">${o}</button>`).join('');
+    return `<div class="qgroup-title">${title}</div><div class="opts" data-group="${key}">${btns}</div>`;
+  }).join('');
+};
+window.pickLiving = (el) => {
+  const k = el.dataset.k;
+  document.querySelectorAll(`.opts[data-group="${k}"] button`).forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel'); livingSel[k] = el.dataset.v;
+};
+$('#btn-living-save').onclick = async () => {
+  const body = { record_date: $('#l-date').value || todayStr(),
+                 qichuang: $('#l-qichuang').value || null, data: livingSel };
+  try { await api('/living',{method:'POST',body:JSON.stringify(body)});
+    await loadLiving(); alert('已保存'); }
+  catch(e){ alert('保存失败：'+e.message); }
+};
+const loadLiving = async () => {
+  try {
+    const d = await api('/living');
+    $('#living-list').innerHTML = d.items.length
+      ? d.items.map(r=>{
+          let data={}; try{data=JSON.parse(r.data||'{}')}catch(e){}
+          const kv = Object.keys(data).map(k=>{
+            const g = livingGroups.find(x=>x[0]===k);
+            return (g?g[1]:k)+' '+data[k]; }).join(' · ');
+          return `<div class="hrec"><button class="del" onclick="delLiving('${r.id}')">删除</button><span class="rdate">${r.record_date}</span> ${r.qichuang||''}<br>${esc(kv||'（无选项）')}</div>`;
+        }).join('') : '<p class="muted">暂无记录</p>';
+  } catch(e){ $('#living-list').innerHTML='<p class="muted">加载失败：'+esc(e.message)+'</p>'; }
+};
+window.delLiving = async (id) => {
+  if(!confirm('删除这条记录？')) return;
+  try { await api('/living/'+id,{method:'DELETE'}); await loadLiving(); } catch(e){ alert(e.message); }
+};
+
+/* ---------- BMI ---------- */
+$('#btn-bmi-calc').onclick = async () => {
+  const h = $('#b-h').value, w = $('#b-w').value;
+  if(!h || !w){ alert('请填写身高和体重'); return; }
+  try {
+    const r = await api('/bmi/calc?height='+encodeURIComponent(h)+'&weight='+encodeURIComponent(w));
+    $('#bmi-out').classList.remove('hide');
+    $('#bmi-out').innerHTML = `<div class="num">${r.bmi}</div><div class="cat">${r.category}</div>
+      <button id="btn-bmi-save" style="margin-top:12px">保存这次结果</button>`;
+    $('#btn-bmi-save').onclick = async () => {
+      try { await api('/bmi',{method:'POST',body:JSON.stringify({height_cm:Number(h),weight_kg:Number(w),record_date:todayStr()})});
+        await loadBmi(); alert('已保存'); } catch(e){ alert('保存失败：'+e.message); }
+    };
+  } catch(e){ alert('计算失败：'+e.message); }
+};
+const loadBmi = async () => {
+  try {
+    const d = await api('/bmi');
+    $('#bmi-list').innerHTML = d.items.length
+      ? d.items.map(r=>`<div class="hrec"><button class="del" onclick="delBmi('${r.id}')">删除</button><span class="rdate">${r.record_date}</span> ${r.height_cm}cm / ${r.weight_kg}kg → <b>${r.bmi}</b> ${r.category}</div>`).join('')
+      : '<p class="muted">暂无记录</p>';
+  } catch(e){ $('#bmi-list').innerHTML='<p class="muted">加载失败：'+esc(e.message)+'</p>'; }
+};
+window.delBmi = async (id) => {
+  if(!confirm('删除这条记录？')) return;
+  try { await api('/bmi/'+id,{method:'DELETE'}); await loadBmi(); } catch(e){ alert(e.message); }
+};
+
+/* ---------- 五行体质 + 八字 ---------- */
+const wxDefs = [
+  ['jin','金','wx-jin'],['mu','木','wx-mu'],['shui','水','wx-shui'],['huo','火','wx-huo'],['tu','土','wx-tu']
+];
+const renderWuxing = () => {
+  $('#wuxing-diagram').innerHTML = wxDefs.map(([k,n,c])=>
+    `<div class="${c}">${n}<div class="wx-bar"><i id="wxbar-${k}" style="width:0%"></i></div><span id="wxval-${k}" style="font-size:11px">0%</span></div>`).join('');
+  $('#wuxing-inputs').innerHTML = wxDefs.map(([k,n,c])=>
+    `<div class="hfield"><label>${n} (%)</label><input type="number" min="0" max="100" id="wx-${k}" value="0" oninput="syncWuxing()"></div>`).join('');
+};
+window.syncWuxing = () => {
+  wxDefs.forEach(([k])=>{
+    const v = Math.max(0,Math.min(100,Number(document.getElementById('wx-'+k).value)||0));
+    const bar=document.getElementById('wxbar-'+k), val=document.getElementById('wxval-'+k);
+    if(bar) bar.style.width=v+'%'; if(val) val.textContent=v+'%';
+  });
+};
+/* 天干地支（年柱，公历近似；立春分界简化为2月4日） */
+const TIANGAN='甲乙丙丁戊己庚辛壬癸', DIZHI='子丑寅卯辰巳午未申酉戌亥';
+function yearGanzhi(y, m, d){
+  if(m<2 || (m===2 && d<4)) y-=1;
+  return TIANGAN[((y-4)%10+10)%10] + DIZHI[((y-4)%12+12)%12];
+}
+$('#w-birth').addEventListener('change', () => {
+  const v = $('#w-birth').value;
+  if(!v){ $('#bazi-out').textContent=''; return; }
+  const [y,m,d] = v.split('-').map(Number);
+  const gz = yearGanzhi(y,m,d);
+  const wxMap={'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+  $('#bazi-out').textContent = `出生 ${v} · 年柱 ${gz} · 年干五行属${wxMap[gz[0]]}（八字仅作传统文化参考）`;
+});
+$('#btn-wuxing-save').onclick = async () => {
+  const body = { record_date: $('#w-date').value || todayStr() };
+  wxDefs.forEach(([k])=> body[k] = Number(document.getElementById('wx-'+k).value)||0);
+  try { await api('/five-elements',{method:'POST',body:JSON.stringify(body)});
+    await loadWuxing(); alert('已保存'); } catch(e){ alert('保存失败：'+e.message); }
+};
+const loadWuxing = async () => {
+  try {
+    const d = await api('/five-elements');
+    $('#wuxing-list').innerHTML = d.items.length
+      ? d.items.map(r=>`<div class="hrec"><button class="del" onclick="delWuxing('${r.id}')">删除</button><span class="rdate">${r.record_date}</span><br>${esc(r.result_text||'')}</div>`).join('')
+      : '<p class="muted">暂无记录</p>';
+  } catch(e){ $('#wuxing-list').innerHTML='<p class="muted">加载失败：'+esc(e.message)+'</p>'; }
+};
+window.delWuxing = async (id) => {
+  if(!confirm('删除这条记录？')) return;
+  try { await api('/five-elements/'+id,{method:'DELETE'}); await loadWuxing(); } catch(e){ alert(e.message); }
+};
+
+/* ---------- 进入视图时加载数据 ---------- */
+const _origShowView = window.showView;
+window.showView = (name) => {
+  _origShowView(name);
+  if(name==='vitals') loadVitals();
+  if(name==='records') { recRenderForm(); recLoad(); }
+  if(name==='knowledge') knLoad();
+  if(name==='living'){ renderLivingGroups(); loadLiving(); }
+  if(name==='bmi') loadBmi();
+  if(name==='wuxing'){ renderWuxing(); syncWuxing(); loadWuxing(); }
+  if(name==='profile') loadProfile();
+};
+/* 首次进入健康中心时预填日期 */
+document.addEventListener('DOMContentLoaded', () => {
+  ['v-date','l-date','w-date'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=todayStr(); });
+  renderLivingGroups(); renderWuxing();
+});
+
+/* ===== HEALTH JS v2 ===== */
+/* 五型体质问答：选项 A-E 对应 金木水火土 */
+const fiveQuizQuestions = [
+  ['q1','您是什么脸型？',['椭圆','又长又窄','圆脸','长脸','长方脸']],
+  ['q2','您的体型特征更偏重哪个特点？',['身材瘦弱','身材肥胖','身材匀称','手脚粗大','身体壮实']],
+  ['q3','您的额头特征？',['额头宽阔','额头狭窄','天庭饱满','额头有棱角','额头圆润']],
+  ['q4','您最倾向哪种性情？',['温和沉稳','急躁易怒','乐观开朗','多思多虑','细致内敛']],
+  ['q5','您身体的哪个方面更容易出现不舒服？',['气管及呼吸','脾胃','肾脏','胆囊','皮肤']],
+  ['q6','您的面色通常？',['偏白','偏青','偏黑','偏红','偏黄']],
+  ['q7','您更容易出现的情绪？',['悲忧','愤怒','恐惧','喜悦','思虑']],
+  ['q8','您的睡眠特点？',['浅睡易醒','入睡困难','睡眠深沉','多梦','早醒']],
+  ['q9','您的胃口特点？',['食欲一般','食欲旺盛','消化偏慢','容易饥饿','吃得不多']]
+];
+const fiveQuizState = {};
+const renderFiveQuiz = () => {
+  $('#fivequiz-form').innerHTML = fiveQuizQuestions.map(([id,q,opts]) =>
+    `<div class="qgroup-title">${q}</div><div class="opts" data-q="${id}">` +
+    opts.map((o,i)=>`<button data-q="${id}" data-a="${'ABCDE'[i]}">${'ABCDE'[i]} ${o}</button>`).join('') + '</div>'
+  ).join('');
+  $('#fivequiz-form').querySelectorAll('.opts button').forEach(b=>{
+    b.onclick = () => {
+      const q=b.dataset.q;
+      document.querySelectorAll(`.opts button[data-q="${q}"]`).forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); fiveQuizState[q]=b.dataset.a;
+      $('#btn-fivequiz-submit').disabled = Object.keys(fiveQuizState).length !== fiveQuizQuestions.length;
+      $('#btn-fivequiz-submit').textContent = Object.keys(fiveQuizState).length === fiveQuizQuestions.length
+        ? '提交并查看结果' : `已答 ${Object.keys(fiveQuizState).length}/${fiveQuizQuestions.length} 题`;
+    };
+  });
+};
+$('#btn-fivequiz-submit').onclick = async () => {
+  try {
+    const d = await api('/five-type-quiz',{method:'POST',body:JSON.stringify({answers:{...fiveQuizState}})});
+    $('#fivequiz-result').innerHTML = `<div class="hcard" style="background:var(--brand-soft)"><b>结果：${esc(d.result_text)}</b></div>`;
+    $('#fivequiz-result').classList.remove('hide');
+    await loadFiveQuiz();
+  } catch(e){ alert('提交失败：'+e.message); }
+};
+const loadFiveQuiz = async () => {
+  try {
+    const d = await api('/five-type-quiz');
+    $('#fivequiz-list').innerHTML = d.items.length
+      ? d.items.map(r=>`<div class="hrec"><button class="del" onclick="delFiveQuiz('${r.id}')">删除</button><span class="rdate">${r.record_date}</span><br>${esc(r.result_text||'')}</div>`).join('')
+      : '<p class="muted">暂无记录</p>';
+  } catch(e){ $('#fivequiz-list').innerHTML='<p class="muted">加载失败：'+esc(e.message)+'</p>'; }
+};
+window.delFiveQuiz = async (id)=>{ if(!confirm('删除这条记录？'))return;
+  try{ await api('/five-type-quiz/'+id,{method:'DELETE'}); await loadFiveQuiz(); }catch(e){alert(e.message);} };
+
+/* 女性周期 */
+const menstrualDefs = [
+  ['flow','流量',['超多','稍多','正常','稍少'],false],
+  ['color','颜色',['超深','深色','正常','浅色'],false],
+  ['texture','浓度',['超浓','稍浓','正常','稍稀'],false],
+  ['pain','痛经',['剧痛','非常痛','很疼','稍疼'],false],
+  ['symptoms','经期症状',['发热','烦躁','头疼','水肿','腹痛','腰酸'],true]
+];
+const menstrualState = {};
+const renderMenstrual = () => {
+  $('#menstrual-groups').innerHTML = menstrualDefs.map(([k,label,opts,multi])=>
+    `<div class="qgroup-title">${label}</div><div class="opts" data-m="${k}">` +
+    opts.map(o=>`<button data-m="${k}" data-v="${o}">${o}</button>`).join('') + '</div>'
+  ).join('');
+  $('#menstrual-groups').querySelectorAll('.opts button').forEach(b=>{
+    b.onclick=()=>{
+      const k=b.dataset.m, v=b.dataset.v, multi=menstrualDefs.find(x=>x[0]===k)[3];
+      if(multi){
+        b.classList.toggle('sel');
+        const arr=menstrualState[k]||[];
+        const i=arr.indexOf(v); if(i>=0)arr.splice(i,1); else arr.push(v);
+        menstrualState[k]=arr;
+      } else {
+        document.querySelectorAll(`.opts button[data-m="${k}"]`).forEach(x=>x.classList.remove('sel'));
+        b.classList.add('sel'); menstrualState[k]=v;
+      }
+    };
+  });
+};
+$('#btn-menstrual-save').onclick = async () => {
+  const start=$('#m-start').value;
+  if(!start){ alert('请选择开始日期'); return; }
+  const body={start_date:start,end_date:$('#m-end').value||null,
+    flow:menstrualState.flow||null,color:menstrualState.color||null,
+    texture:menstrualState.texture||null,pain:menstrualState.pain||null,
+    symptoms:menstrualState.symptoms||[],note:$('#m-note').value||null};
+  try{ await api('/menstrual',{method:'POST',body:JSON.stringify(body)});
+    $('#m-note').value=''; await loadMenstrual(); alert('已保存'); }
+  catch(e){ alert('保存失败：'+e.message); }
+};
+const loadMenstrual = async () => {
+  try{
+    const d=await api('/menstrual');
+    $('#menstrual-list').innerHTML = d.items.length
+      ? d.items.map(r=>{
+          const sym=r.symptoms?JSON.parse(r.symptoms).join('、'):'';
+          return `<div class="hrec"><button class="del" onclick="delMenstrual('${r.id}')">删除</button><span class="rdate">${r.start_date}${r.end_date?' 至 '+r.end_date:''}</span><br>${esc([r.flow,r.color,r.texture,r.pain].filter(Boolean).join(' · '))}${sym?' · '+esc(sym):''}</div>`;
+        }).join('') : '<p class="muted">暂无记录</p>';
+  }catch(e){ $('#menstrual-list').innerHTML='<p class="muted">加载失败：'+esc(e.message)+'</p>'; }
+};
+window.delMenstrual = async (id)=>{ if(!confirm('删除这条记录？'))return;
+  try{ await api('/menstrual/'+id,{method:'DELETE'}); await loadMenstrual(); }catch(e){alert(e.message);} };
+
+/* 望诊问答（题目参考APP，分组配置） */
+const inspectionGroups = [
+  ['望神',[
+    ['i1','眼神',['有神，反应灵敏','无神，目光呆滞','眼神呆滞','目光清明']],
+    ['i2','神情',['神情自然','神情呆板','烦躁不安','神情疲惫']]
+  ]],
+  ['望色',[
+    ['i3','面色',['面色红润有光泽','面色萎黄','面色苍白','面色晦暗']],
+    ['i4','肤色',['肤色均匀','皮肤偏黄','皮肤干燥','肤色暗沉']]
+  ]],
+  ['望形态',[
+    ['i5','体型',['体态匀称','形体消瘦','形体肥胖','肌肉结实']],
+    ['i6','姿态',['姿态端正','驼背','动作迟缓','动作敏捷']]
+  ]],
+  ['望头面五官',[
+    ['i7','头发',['头发乌黑浓密','头发稀疏','头发早白','头发枯黄']],
+    ['i8','口唇',['唇色红润','唇色淡白','唇色青紫','唇干开裂']]
+  ]],
+  ['望舌',[
+    ['i9','舌质',['淡红舌','舌淡','舌红','舌紫暗']],
+    ['i10','苔色',['薄白苔','黄苔','白厚苔','少苔']]
+  ]],
+  ['望皮肤',[
+    ['i11','皮肤润燥',['润泽','干燥','油腻','脱屑']],
+    ['i12','皮肤色泽',['红润','偏黄','偏白','暗斑']]
+  ]]
+];
+const inspectionState = {};
+const renderInspection = () => {
+  $('#inspection-groups').innerHTML = inspectionGroups.map(([cat,qs])=>
+    `<div class="qgroup-title" style="color:var(--brand);font-size:14px">${cat}</div>` +
+    qs.map(([id,q,opts])=>
+      `<div class="qgroup-title">${q}</div><div class="opts" data-i="${id}">` +
+      opts.map(o=>`<button data-i="${id}" data-v="${o}">${o}</button>`).join('') + '</div>'
+    ).join('')
+  ).join('');
+  $('#inspection-groups').querySelectorAll('.opts button').forEach(b=>{
+    b.onclick=()=>{
+      const id=b.dataset.i;
+      document.querySelectorAll(`.opts button[data-i="${id}"]`).forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); inspectionState[id]={q:null,v:b.dataset.v};
+    };
+  });
+};
+$('#btn-inspection-save').onclick = async () => {
+  if(!Object.keys(inspectionState).length){ alert('请至少作答一项'); return; }
+  try{ await api('/inspection',{method:'POST',body:JSON.stringify({record_date:todayStr(),data:{...inspectionState}})});
+    await loadInspection(); alert('已保存'); }
+  catch(e){ alert('保存失败：'+e.message); }
+};
+const loadInspection = async () => {
+  try{
+    const d=await api('/inspection');
+    $('#inspection-list').innerHTML = d.items.length
+      ? d.items.map(r=>{
+          const ans=JSON.parse(r.data||'{}');
+          const brief=Object.values(ans).map(x=>x.v).filter(Boolean).slice(0,4).join(' · ');
+          return `<div class="hrec"><button class="del" onclick="delInspection('${r.id}')">删除</button><span class="rdate">${r.record_date}</span><br>${esc(brief||'（无答案）')}</div>`;
+        }).join('') : '<p class="muted">暂无记录</p>';
+  }catch(e){ $('#inspection-list').innerHTML='<p class="muted">加载失败：'+esc(e.message)+'</p>'; }
+};
+window.delInspection = async (id)=>{ if(!confirm('删除这条记录？'))return;
+  try{ await api('/inspection/'+id,{method:'DELETE'}); await loadInspection(); }catch(e){alert(e.message);} };
+
+/* showView 加载钩子（叠加在v1之上） */
+const _origShowView2 = window.showView;
+window.showView = (name) => {
+  _origShowView2(name);
+  if(name==='fivequiz'){ renderFiveQuiz(); loadFiveQuiz(); }
+  if(name==='menstrual'){ renderMenstrual(); loadMenstrual(); }
+  if(name==='inspection'){ renderInspection(); loadInspection(); }
+};
+/* ===== END HEALTH JS v2 ===== */
+
+
+/* ===== END HEALTH JS v1 ===== */
+
+
+/* ---------- 导航 ---------- */
+document.querySelectorAll('#nav button').forEach((b) => {
+  b.onclick = () => {
+    // 统一走 showView 唯一入口，触发各视图的 load 钩子（含 profile 的 loadProfile）。
+    // 历史缺陷：此处曾独立 DOM toggle 绕过 showView，导致从底部导航进「我的」卡在加载中。
+    showView(b.dataset.view);
+    document.querySelectorAll('#nav button').forEach((x) => x.classList.remove('on'));
+    b.classList.add('on');
+  };
+});
+
+/* ---------- 个人主页：本人资料 + 身份分类 + 公开卡片 ---------- */
+let _identityTypes = [];
+async function loadProfile() {
+  if (!state.loggedIn) { showView('login'); return; }
+  try {
+    // 身份字典（公开端点）与本人资料（受保护端点）并行拉取
+    const [types, me] = await Promise.all([
+      api('/identity-types'),
+      api('/me'),
+    ]);
+    _identityTypes = types.items || [];
+    const u = me.user || {};
+    const label = _identityTypes.find((t) => t.code === u.identity_code)?.label
+      || u.identity_code || '普通用户';
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    $('#profile-box').innerHTML =
+      `<div style="display:grid;gap:6px">
+         <div><span class="muted">昵称：</span>${esc(u.nickname || u.display_name || '匿名成员')}</div>
+         <div><span class="muted">身份：</span>${esc(label)}</div>
+         <div><span class="muted">简介：</span>${esc(u.bio || '（未填写）')}</div>
+       </div>`;
+    // 合作伙伴暗示商业关系：非管理员不在下拉中显示；后端仍有 403 双保险。
+    const isAdmin = u.role === 'admin';
+    const sel = $('#pf-identity');
+    sel.innerHTML = _identityTypes
+      .filter((t) => t.code !== 'partner' || isAdmin)
+      .map((t) =>
+        `<option value="${esc(t.code)}"${t.code === u.identity_code ? ' selected' : ''}>${esc(t.label)}</option>`
+      ).join('');
+    $('#pf-bio').value = u.bio || '';
+    $('#pf-msg').textContent = '';
+  } catch (e) {
+    $('#profile-box').innerHTML = '<p class="muted">资料加载失败：' + (e?.message || '未知错误') + '</p>';
+  }
+}
+$('#btn-profile-save').onclick = async () => {
+  $('#pf-msg').textContent = '保存中…';
+  try {
+    await api('/me', { method: 'PATCH', body: {
+      identity_code: $('#pf-identity').value,
+      bio: $('#pf-bio').value,
+    }});
+    $('#pf-msg').textContent = '已保存';
+    await loadProfile();
+  } catch (e) {
+    $('#pf-msg').textContent = '保存失败：' + (e?.message || '未知错误');
+  }
+};
+$('#btn-profile-lookup').onclick = async () => {
+  const id = ($('#pf-lookup-id').value || '').trim();
+  $('#pf-card').textContent = id ? '查询中…' : '请输入用户 ID';
+  if (!id) return;
+  try {
+    const d = await api('/profile/' + encodeURIComponent(id));
+    // 公开卡片全部字段来自他人输入，一律 HTML 转义后再插入，防 XSS。
+    const cardEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const bioHtml = d.bio
+      ? `<div style="margin-top:6px;white-space:pre-wrap;word-break:break-word">${cardEsc(d.bio)}</div>`
+      : '';
+    $('#pf-card').innerHTML =
+      `<strong>${cardEsc(d.display_name || '匿名成员')}</strong> · ` +
+      `${cardEsc(d.identity_label || '')} · 加入于 ${String(d.joined_ym || '').replace(/[^0-9-]/g, '')}` +
+      bioHtml;
+  } catch (e) {
+    $('#pf-card').textContent = '未找到该用户或查询失败';
+  }
+};
+
+/* ---------- 护理员公开档案（只读列表 + 详情）---------- */
+let _cgPage = 0;
+const CG_PER_PAGE = 20;
+const cgEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+async function loadCaregivers() {
+  const box = document.getElementById('cg-list');
+  if (!box) return;
+  // 详情态返回列表时不重新拉列表
+  if (box.dataset.loaded === '1' && !document.getElementById('cg-detail-card').classList.contains('hide')) return;
+  box.innerHTML = '<p class="muted">加载中…</p>';
+  try {
+    const d = await api('/care/profiles?limit=' + CG_PER_PAGE + '&offset=' + (_cgPage * CG_PER_PAGE));
+    const list = d.profiles || [];
+    box.dataset.loaded = '1';
+    if (!list.length) {
+      box.innerHTML = '<p class="muted">暂无公开的护理员档案。</p>';
+    } else {
+      box.innerHTML = list.map((p) =>
+        `<div class="item" style="cursor:pointer" onclick="openCaregiver('${cgEsc(p.caregiver_id)}')">
+           <div style="flex:1;min-width:0">
+             <div>${cgEsc(p.display_name || p.nickname || '护理员')}</div>
+             <div class="muted">服务 ${Number(p.clients_served)||0} 人 · ${Number(p.total_person_days)||0} 人天 · 评价 ${Number(p.review_count)||0} 条</div>
+           </div>
+         </div>`).join('');
+    }
+    const pager = document.getElementById('cg-pager');
+    if (pager) {
+      pager.innerHTML =
+        `<button class="ghost" ${_cgPage <= 0 ? 'disabled' : ''} onclick="cgGotoPage(${_cgPage - 1})">上一页</button> ` +
+        `<button class="ghost" ${list.length < CG_PER_PAGE ? 'disabled' : ''} onclick="cgGotoPage(${_cgPage + 1})">下一页</button>`;
+    }
+    document.getElementById('cg-detail-card').classList.add('hide');
+  } catch (e) {
+    box.innerHTML = '<p class="muted">加载失败：' + cgEsc(e.message) + '</p>';
+  }
+}
+window.cgGotoPage = (p) => { _cgPage = Math.max(0, p); loadCaregivers(); };
+window.openCaregiver = async (id) => {
+  const card = document.getElementById('cg-detail-card');
+  const detail = document.getElementById('cg-detail');
+  card.classList.remove('hide');
+  detail.innerHTML = '<p class="muted">加载中…</p>';
+  try {
+    const d = await api('/care/profile/' + encodeURIComponent(id));
+    const s = d.stats || {};
+    const relHtml = (d.relationships || []).map((r) =>
+      `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
+         <div class="muted">${cgEsc(String(r.started_at||'').slice(0,10))} ~ ${cgEsc(String(r.ended_at||'').slice(0,10) || '至今')} · ${Number(r.days)||0} 天 · 完整度 ${Number(r.completeness_pct)||0}%</div>
+       </div>`).join('');
+    detail.innerHTML =
+      `<div style="margin-bottom:8px"><strong>${cgEsc((d.caregiver||{}).display_name || '护理员')}</strong></div>
+       <div class="muted">服务 ${Number(s.clients_served)||0} 人 · 累计 ${Number(s.total_person_days)||0} 人天 · 记录完整度 ${Number(s.completeness_pct)||0}%</div>
+       <div class="muted">评价 ${Number(s.review_count)||0} 条${s.avg_score != null ? ' · 平均 ' + cgEsc(s.avg_score) : ''}</div>
+       ${d.detail_hidden ? '<p class="muted" style="margin-top:8px">' + cgEsc(d.detail_hidden_reason) + '</p>' : relHtml}
+       <p class="muted" style="margin-top:10px;font-size:11px">${cgEsc(d.disclaimer)}</p>`;
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    detail.innerHTML = '<p class="muted">加载失败：' + cgEsc(e.message) + '</p>';
+  }
+};
+
+/* ---------- 食品库：筛选 + 排序 + 分页 ---------- */
+const foodFilter = { prop: '', flavor: '', meridian: '', category: '', sort: '' };
+let facetsCache = null;
+let foodPage = 1;
+let lastFoodTotal = null; // search() 最近一次命中数；facets 后到时用它重绘首屏提示
+const FOOD_PER_PAGE = 30;
+
+const loadFacets = async () => {
+  if (facetsCache) return facetsCache;
+  try {
+    facetsCache = await api('/foods/facets');
+  } catch {
+    facetsCache = { prop: [], flavor: [], meridian: [], category: [], tcm_total: 0, total: 0 };
+  }
+  return facetsCache;
+};
+
+const renderChips = (containerId, key, items) => {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  const label = box.querySelector('.filter-label');
+  box.innerHTML = '';
+  if (label) box.appendChild(label);
+  items.forEach((it) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (foodFilter[key] === it.v ? ' on' : '');
+    b.innerHTML = `${it.v}<span class="cnt">${it.n}</span>`;
+    b.onclick = () => {
+      foodFilter[key] = foodFilter[key] === it.v ? '' : it.v;
+      renderChips(containerId, key, items);
+      foodPage = 1;
+      search();
+    };
+    box.appendChild(b);
+  });
+};
+
+const initFilters = async () => {
+  const f = await loadFacets();
+  renderChips('filter-prop', 'prop', f.prop || []);
+  renderChips('filter-flavor', 'flavor', f.flavor || []);
+  renderChips('filter-meridian', 'meridian', f.meridian || []);
+  const catSel = document.getElementById('filter-category');
+  if (catSel && catSel.options.length <= 1) {
+    (f.category || []).forEach((it) => {
+      const o = document.createElement('option');
+      o.value = it.v;
+      o.textContent = `${it.v} (${it.n})`;
+      catSel.appendChild(o);
+    });
+  }
+  // boot() 中 initFilters() 与 search() 并行；facets 后到时按已得到的 total 重绘一次，
+  // 修复冷刷新首屏「0 种有性味数据」且不随请求恢复的问题。
+  if (lastFoodTotal != null) renderHint(lastFoodTotal);
+};
+
+const renderHint = (total) => {
+  const hint = document.getElementById('filter-hint');
+  if (!hint) return;
+  const f = facetsCache || {};
+  const q = ($('#q')?.value || '').trim();
+  const active = ['prop', 'flavor', 'meridian', 'category'].filter((k) => foodFilter[k]).length;
+  // 历史缺陷：曾以 facetsCache.total 显示全局总数且未计入搜索词 q，
+  // 导致搜索/初载时计数与结果列表不符。现统一以本次请求返回的 total 为准。
+  if (active || foodFilter.sort || q) {
+    hint.innerHTML = `筛选中 · 命中 ${total} 项 · <button class="filter-clear" onclick="clearFoodFilters()">清除筛选</button>`;
+  } else {
+    hint.textContent = `共 ${total ?? f.total ?? 0} 种食品，其中 ${f.tcm_total ?? 0} 种有性味数据`;
+  }
+};
+
+window.clearFoodFilters = () => {
+  Object.keys(foodFilter).forEach((k) => (foodFilter[k] = ''));
+  const qEl = $('#q'); if (qEl) qEl.value = '';
+  ['filter-category', 'filter-sort'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const f = facetsCache || {};
+  renderChips('filter-prop', 'prop', f.prop || []);
+  renderChips('filter-flavor', 'flavor', f.flavor || []);
+  renderChips('filter-meridian', 'meridian', f.meridian || []);
+  foodPage = 1;
+  search();
+};
+
+/* 学说页入口（来自船长提供的完整代码块；about 已并入全部视图切换数组） */
+/* 圆形入口跳转：视图类切视图+同步tab高亮；动作类执行搜索聚焦/回顶部 */
+window.goOrb = (target, icon) => {
+  if (target === '__top') { window.scrollTo({top:0,behavior:'smooth'}); return; }
+  if (target === '__search') {
+    showView('foods');
+    document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on', x.dataset.view==='foods'));
+    setTimeout(()=>{ const q=document.getElementById('q'); if(q){q.focus(); q.scrollIntoView({behavior:'smooth',block:'center'});} },80);
+    return;
+  }
+  showView(target);
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on', x.dataset.view===target));
+};
+/* ===== 视图切换唯一入口：新增视图自动覆盖，不再维护手工列表（2026-12-14 收口） =====
+   自检：线上 document.querySelectorAll('[id^="view-"]').length === 20，无嵌套 view-* 元素。 */
+/* 视图历史栈：支持通用「返回上一页」，不写 URL/history（避免浏览器后退键直接离站） */
+const _viewStack = [];
+let _curView = 'foods';
+const ROOT_VIEWS = ['foods', 'login', 'forgot', 'reset', 'changepass'];
+function _syncBackButton() {
+  const btn = document.getElementById('btn-back');
+  if (!btn) return;
+  const canBack = _viewStack.length > 0 && !ROOT_VIEWS.includes(_curView);
+  btn.classList.toggle('hide', !canBack);
+}
+window.showView = (name, opts = {}) => {
+  const target = document.getElementById('view-' + name);
+  if (!target) { console.warn('[showView] 未知视图:', name); return; }
+  // 进入一个非根视图时，把「来源视图」压栈，供返回使用。
+  // 注意判定依据是目标 name（非根），不是来源 _curView：从 foods 进入 health 也必须能返回 foods。
+  if (!opts.noHistory && name !== _curView && !ROOT_VIEWS.includes(name)) {
+    _viewStack.push(_curView);
+  }
+  _curView = name;
+  document.querySelectorAll('[id^="view-"]').forEach((el) => el.classList.add('hide'));
+  target.classList.remove('hide');
+  // 保留原有副作用：清 nav 高亮 + 回顶部
+  document.querySelectorAll('#nav button').forEach((x) => x.classList.remove('on'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  _syncBackButton();
+  // 数据加载钩子统一收口于此（历史缺陷：本函数曾多次被重复定义，最后一版丢失钩子，
+  // 导致从底部导航进入「我的」等视图时数据不加载、卡在“加载中…”）。
+  if (name === 'vitals') loadVitals();
+  if (name === 'records') { recRenderForm(); recLoad(); }
+  if (name === 'knowledge') knLoad();
+  if (name === 'living') { renderLivingGroups(); loadLiving(); }
+  if (name === 'bmi') loadBmi();
+  if (name === 'wuxing') { renderWuxing(); syncWuxing(); loadWuxing(); }
+  if (name === 'profile') loadProfile();
+  if (name === 'fivequiz') { renderFiveQuiz(); loadFiveQuiz(); }
+  if (name === 'menstrual') { renderMenstrual(); loadMenstrual(); }
+  if (name === 'inspection') { renderInspection(); loadInspection(); }
+  if (name === 'caregivers') loadCaregivers();
+  if (name === 'admin') window.SinoAdmin?.render();
+};
+window.goBackView = () => {
+  const prev = _viewStack.pop();
+  if (!prev) { showView('foods', { noHistory: true }); return; }
+  showView(prev, { noHistory: true });
+};
+
+const search = async () => {
+  const qs = new URLSearchParams({ q: $('#q').value.trim(), page: String(foodPage), per_page: String(FOOD_PER_PAGE) });
+  ['prop', 'flavor', 'meridian', 'category', 'sort'].forEach((k) => {
+    if (foodFilter[k]) qs.set(k, foodFilter[k]);
+  });
+  const d = await api('/foods?' + qs.toString());
+  lastFoodTotal = d.total;
+  $('#food-list').innerHTML = d.items.length
+    ? d.items.map((f) => {
+        const tcm = [f.tcm_prop, f.tcm_flavor, f.tcm_meridian].filter(Boolean).join(' · ');
+        return `
+       <div class="item" onclick="openFood('${f.id}')" style="cursor:pointer">
+          <img class="thumb" src="${f.image_url || ''}" alt="" loading="lazy"
+               onerror="imgFallback(this)" />
+          <div style="flex:1;min-width:0">
+            <div>${f.name} ${f.brand ? `<span class="tag">${f.brand}</span>` : ''}</div>
+            <div class="muted">${f.category || '未分类'}${tcm ? ` · ${tcm}` : ''}</div>
+          </div>
+          <button class="ghost" data-compare-id="${f.id}" style="width:auto;padding:6px 10px;font-size:13px"
+                  onclick="event.stopPropagation();addCompare('${f.id}','${f.name.replace(/'/g, "\\'")}')">加入对比</button>
+        </div>`;
+      }).join('')
+    : '<p class="muted">没有找到匹配的食品</p>';
+  renderHint(d.total);
+  syncCompareButtons();
+  const pages = Math.max(1, Math.ceil((d.total || 0) / FOOD_PER_PAGE));
+  const pager = document.getElementById('food-pager');
+  if (pager) {
+    pager.innerHTML = pages > 1
+      ? `<button class="ghost" ${foodPage <= 1 ? 'disabled' : ''} onclick="gotoFoodPage(${foodPage - 1})">上一页</button>
+         <span class="muted" style="padding:0 10px">${foodPage} / ${pages}</span>
+         <button class="ghost" ${foodPage >= pages ? 'disabled' : ''} onclick="gotoFoodPage(${foodPage + 1})">下一页</button>`
+      : '';
+  }
+};
+window.gotoFoodPage = (p) => { foodPage = Math.max(1, p); search(); window.scrollTo(0, 0); };
+$('#btn-search').onclick = () => { foodPage = 1; search(); };
+$('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { foodPage = 1; search(); } });
+const catEl = document.getElementById('filter-category');
+if (catEl) catEl.onchange = (e) => { foodFilter.category = e.target.value; foodPage = 1; search(); };
+const sortEl = document.getElementById('filter-sort');
+if (sortEl) sortEl.onchange = (e) => { foodFilter.sort = e.target.value; foodPage = 1; search(); };
+
+window.openFood = async (id, opts = {}) => {
+  const fromHash = opts.fromHash === true;
+  try {
+    if (fromHash) {
+      // hash 直达 / 站内刷新 / popstate：不新增历史，保留当前 state
+      history.replaceState(history.state ?? { food: id }, '', '#food/' + id);
+    } else {
+      // 站内点击：新增一条，标记 pushed 供返回按钮判断
+      history.pushState({ food: id, pushed: true }, '', '#food/' + id);
+    }
+  } catch {}
+  showView('detail'); // 视图切换收口：登录框等全部视图自动隐藏，无需再手工维护数组
+  $('#detail-body').innerHTML = '<p class="muted">加载中…</p>';
+  try {
+    const f = await api('/foods/' + id);
+    // 并发竞态：若 boot 的 /me 已判 401 并切回登录页，放弃本次详情渲染，避免覆盖登录视图
+    if (state.sessionExpired) return;
+    const imgs = (f.images || []).map((x) => x.image_url).filter(Boolean);
+    const nz = (f.nutrients || []).filter(
+      (n) => n.amount_per_100g !== null && n.amount_per_100g !== undefined
+    );
+    $('#detail-body').innerHTML = `
+      <div class="card">
+        ${imgs.length ? renderCarousel(imgs, f.id) : ''}
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0 0 6px">${f.name || '未命名'}</h2>
+          <button class="ghost" style="width:auto;padding:6px 10px;font-size:13px"
+                  onclick="copyFoodLink('${f.id}')">复制链接</button>
+        </div>
+        <button class="ghost" data-compare-id="${f.id}" style="margin-top:12px"
+                onclick="addCompare('${f.id}','${String(f.name || '').replace(/'/g, "\\'")}')">加入对比</button>
+        <div class="muted">编号 ${f.id} · ${f.category || '未分类'}</div>
+        ${f.aliases ? `<div style="margin-top:10px"><b>别名</b>：${f.aliases}</div>` : ''}
+        ${f.description ? `<div style="margin-top:10px"><b>简介</b>：${f.description}</div>` : ''}
+        ${f.tcm_nature ? `<div style="margin-top:10px"><b>性味功效</b>：${f.tcm_nature}</div>` : ''}
+        ${f.effect_note ? `<div style="margin-top:10px" class="muted">${f.effect_note}</div>` : ''}
+      </div>
+      ${(f.citations && f.citations.length) ? `
+      <div class="card" style="margin-top:12px;border-left:4px solid var(--brand)">
+        <h3 style="margin:0 0 10px">典籍记载</h3>
+        ${f.citations.map((c) => `
+          <div style="margin-bottom:16px">
+            <div style="margin-bottom:6px;font-size:13px">
+              📖 <a href="${c.book_url}" target="_blank" rel="noopener"
+                    style="color:var(--brand);text-decoration:none;font-weight:600">
+                《${c.book_title}》${c.dynasty ? ' · ' + c.dynasty : ''}
+              </a>
+              ${c.link_type === 'external' ? '<span style="font-size:11px;color:var(--muted)">（大字本）</span>' : ''}
+            </div>
+            <div style="line-height:1.85;font-size:14px">
+              <a href="${c.book_url}" target="_blank" rel="noopener"
+                 style="background:#fef3c7;padding:2px 4px;border-radius:3px;color:inherit;text-decoration:none;display:inline">
+                ${c.quote}
+              </a>
+            </div>
+          </div>`).join('')}
+      </div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+        <button class="react-btn ${f.mine?.like ? 'on' : ''}" onclick="react('${f.id}','like')">
+          👍 <span>${f.reactions?.like ?? 0}</span></button>
+        <button class="react-btn ${f.mine?.dislike ? 'on' : ''}" onclick="react('${f.id}','dislike')">
+          👎 <span>${f.reactions?.dislike ?? 0}</span></button>
+        <button class="react-btn ${f.mine?.favorite ? 'on' : ''}" onclick="react('${f.id}','favorite')">
+          ⭐ <span>${f.reactions?.favorite ?? 0}</span></button>
+        <button class="react-btn" onclick="shareFood('${f.id}','${String(f.name || '').replace(/'/g, "\\'")}')">
+          🔗 分享</button>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <h3 style="margin:0 0 8px">营养成分（每 100g）</h3>
+        ${nz.length
+          ? `<table><tbody>${nz.map((n) =>
+              `<tr><td>${n.name}<span class="muted"> (${n.unit})</span></td><td>${n.amount_per_100g}</td></tr>`
+            ).join('')}</tbody></table>`
+          : '<p class="muted">暂无数据</p>'}
+      </div>
+      <div class="card" style="margin-top:12px" id="related-box"></div>`;
+    syncCompareButtons();
+    if (imgs.length > 1) {
+      const cid = 'fwc-' + f.id;
+      fwcState[cid] = 0;
+      fwcBindSwipe(cid);
+      fwcStartAuto(cid);
+    }
+    if (f.category) {
+      try {
+        const rel = await api('/foods?category=' + encodeURIComponent(f.category) + '&per_page=7');
+        const others = (rel.items || []).filter((x) => x.id !== f.id).slice(0, 6);
+        if (others.length) {
+          $('#related-box').innerHTML =
+            `<h3 style="margin:0 0 8px">同类食品 · ${f.category}</h3>` +
+            others.map((x) => `<div class="item" style="cursor:pointer" onclick="openFood('${x.id}')">
+              <img class="thumb" src="${x.image_url || ''}" alt="" loading="lazy" onerror="imgFallback(this)"/>
+              <div style="flex:1;min-width:0">${x.name}</div></div>`).join('');
+        } else {
+          $('#related-box').classList.add('hide');
+        }
+      } catch { $('#related-box').classList.add('hide'); }
+    } else {
+      $('#related-box').classList.add('hide');
+    }
+  } catch (e) {
+    $('#detail-body').innerHTML = '<p class="muted">加载失败：' + htmlEsc(friendlyError(e)) + '</p>';
+  }
+};
+
+function backFromDetail() {
+  if (history.state && history.state.pushed) {
+    history.back(); // 站内点击进来的：交给 popstate 统一处理视图，URL 与视图同步回退
+  } else {
+    // 分享直达：没有可回退的站内条目，清掉 hash 并切视图，绝不 history.back() 把用户踢出站点
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+    showView(state.loggedIn ? 'foods' : 'login');
+  }
+}
+$('#btn-detail-back').onclick = backFromDetail;
+
+function toast(msg) {
+  const d = document.createElement('div');
+  d.textContent = msg;
+  d.style.cssText = 'position:fixed;left:50%;bottom:80px;transform:translateX(-50%);' +
+    'background:rgba(17,24,39,.9);color:#fff;padding:10px 18px;border-radius:999px;' +
+    'font-size:14px;z-index:9999;opacity:0;transition:opacity .2s';
+  document.body.appendChild(d);
+  requestAnimationFrame(() => d.style.opacity = '1');
+  setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 200); }, 1800);
+}
+const htmlEsc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[ch]));
+window.copyFoodLink = async (id) => {
+  const url = location.origin + '/#food/' + id;
+  try { await navigator.clipboard.writeText(url); toast('链接已复制'); }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch {}
+    ta.remove(); toast('链接已复制');
+  }
+};
+window.react = async (id, kind) => {
+  if (!state.loggedIn) { toast('请先登录'); return; }
+  try {
+    await api('/foods/' + id + '/react', { method:'POST', body: JSON.stringify({ kind }) });
+    await openFood(id, { fromHash: true }); // 详情页内刷新，不新增历史条目
+  } catch (e) { toast('操作失败：' + e.message); }
+};
+window.shareFood = async (id, name) => {
+  const url = location.origin + '/#food/' + id;
+  if (navigator.share) {
+    try { await navigator.share({ title: name, url }); return; } catch {}
+  }
+  await copyFoodLink(id);
+};
+
+const syncCompareButtons = () => {
+  document.querySelectorAll('[data-compare-id]').forEach((b) => {
+    const on = state.compare.some((x) => x.id === b.dataset.compareId);
+    b.textContent = on ? '取消对比' : '加入对比';
+    b.classList.toggle('on', on);
+  });
+};
+
+window.addCompare = (id, name) => {
+  const key = String(id);
+  const idx = state.compare.findIndex((x) => x.id === key);
+  if (idx >= 0) {
+    state.compare.splice(idx, 1);
+    renderComparePicked();
+    toast('已取消对比');
+    return;
+  }
+  if (state.compare.length >= 6) { toast('最多对比 6 项，请先移除一项'); return; }
+  state.compare.push({ id: key, name: String(name || key) });
+  renderComparePicked();
+  toast('已加入对比');
+};
+
+window.removeCompare = (raw) => {
+  const id = decodeURIComponent(raw);
+  state.compare = state.compare.filter((x) => x.id !== id);
+  renderComparePicked();
+};
+
+const renderComparePicked = () => {
+  $('#compare-picked').innerHTML = state.compare.length
+    ? state.compare.map((x) => `<span class="tag" style="margin:2px">${htmlEsc(x.name)}
+        <button class="ghost" style="width:auto;padding:2px 6px;font-size:12px"
+                onclick="removeCompare('${encodeURIComponent(x.id)}')" title="移除">×</button></span>`).join('')
+    : '已选 0 项';
+  $('#btn-compare').disabled = state.compare.length < 2;
+  syncCompareButtons();
+};
+
+$('#btn-compare').onclick = async () => {
+  const ids = state.compare.map((x) => x.id).join(',');
+  const d = await api('/foods/compare?ids=' + ids);
+  const names = state.compare;
+  $('#compare-result').innerHTML = `
+    <table>
+      <thead><tr><th>营养素</th>${names.map((n) => `<th>${n.name}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${d.nutrients.map((n) => `
+          <tr>
+            <td>${n.name}<span class="muted"> (${n.unit})</span></td>
+            ${names.map((f) => {
+              const v = n.values[f.id];
+              return `<td>${v === null || v === undefined ? '—' : v}</td>`;
+            }).join('')}
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+};
+
+/* ---------- 记录 ---------- */
+window.findLogFoods = async () => {
+  const q = $('#log-food-q').value.trim();
+  const hint = $('#log-food-hint');
+  if (!q) { hint.textContent = '请输入食物名'; return; }
+  hint.textContent = '查找中…';
+  try {
+    const d = await api('/foods?q=' + encodeURIComponent(q) + '&per_page=20');
+    const sel = $('#log-food-pick');
+    sel.innerHTML = d.items.length
+      ? d.items.map((f) => `<option value="${htmlEsc(f.id)}">${htmlEsc(f.name)}</option>`).join('')
+      : '<option value="">没有找到匹配食物</option>';
+    sel.disabled = d.items.length === 0;
+    hint.textContent = d.items.length
+      ? `找到 ${d.total} 项，已列出前 ${d.items.length} 项` : '没有找到匹配食物';
+  } catch (e) {
+    hint.textContent = '查找失败：' + htmlEsc(friendlyError(e));
+  }
+};
+$('#btn-log-find').onclick = findLogFoods;
+$('#btn-add-log').onclick = async () => {
+  const msg = $('#log-msg');
+  const foodId = $('#log-food-pick').value;
+  const amount = Number($('#log-amount').value);
+  if (!foodId) { msg.textContent = '请先查找并选择食物'; return; }
+  if (!Number.isFinite(amount) || amount <= 0) { msg.textContent = '请输入有效克数'; return; }
+  msg.textContent = '保存中…';
+  try {
+    await api('/logs', { method: 'POST', body: {
+      log_date: $('#log-date').value,
+      meal: $('#log-meal').value,
+      food_id: foodId,
+      amount_g: amount,
+      note: $('#log-note').value.trim() || null,
+    }});
+    msg.textContent = '已保存';
+    $('#log-note').value = '';
+    await loadLogs();
+  } catch (e) {
+    msg.textContent = '保存失败：' + htmlEsc(friendlyError(e));
+  }
+};
+
+const loadLogs = async () => {
+  const date = $('#log-date').value;
+  const d = await api('/logs?date=' + date);
+  $('#log-list').innerHTML = d.items.length
+    ? d.items.map((l) => `
+        <div class="item">
+          <div>
+            <div>${l.food_name || l.recipe_title}</div>
+            <div class="muted">${({ breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '加餐' })[l.meal]} · ${l.amount_g}g</div>
+          </div>
+          <button class="ghost" style="width:auto;padding:6px 10px;font-size:13px"
+                  onclick="delLog('${l.id}')">删除</button>
+        </div>`).join('')
+    : '<p class="muted">这一天还没有记录</p>';
+
+  const s = await api('/logs/summary?date=' + date);
+  $('#log-summary').innerHTML = s.items.length
+    ? `<table><tbody>${s.items.map((r) =>
+        `<tr><td>${r.name} (${r.unit})</td><td>${r.total.toFixed(1)}</td></tr>`).join('')}</tbody></table>`
+    : '—';
+};
+$('#btn-load-logs').onclick = loadLogs;
+
+window.delLog = async (id) => {
+  await api('/logs/' + id, { method: 'DELETE' });
+  loadLogs();
+};
+
+/* ---------- AI ---------- */
+document.querySelectorAll('[data-mode]').forEach((b) => {
+  b.onclick = () => {
+    state.aiMode = b.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach((x) => x.classList.remove('ghost'));
+    b.classList.add('ghost');
+    $('#ai-log').innerHTML = '';
+  };
+});
+
+const sendAI = async () => {
+  const text = $('#ai-input').value.trim();
+  if (!text) return;
+  $('#ai-input').value = '';
+  const log = $('#ai-log');
+  const btn = $('#btn-ai');
+  btn.disabled = true;
+  log.insertAdjacentHTML('beforeend', `<div style="text-align:right"><span class="tag">${text}</span></div>`);
+  // 等待进度：实时秒数 + 循环进度条。同步接口无法预知真实百分比，故不伪造进度数值。
+  const waitId = 'ai-wait-' + Date.now();
+  log.insertAdjacentHTML('beforeend',
+    `<div id="${waitId}" class="thinking"><span class="bar"></span><span class="label">AI 正在思考…</span><span class="sec">0.0s</span></div>`);
+  const waitEl = document.getElementById(waitId);
+  const secEl = waitEl.querySelector('.sec');
+  const labelEl = waitEl.querySelector('.label');
+  const t0 = Date.now();
+  const timer = setInterval(() => {
+    const s = (Date.now() - t0) / 1000;
+    secEl.textContent = s.toFixed(1) + 's';
+    if (s >= 10) labelEl.textContent = '仍在生成，请稍候…';
+  }, 100);
+  log.scrollTop = log.scrollHeight;
+  const finish = (html) => {
+    clearInterval(timer);
+    // 最短展示 600ms：回复太快时也让用户看见"正在思考"反馈，避免进度条一闪而过
+    const elapsed = Date.now() - t0;
+    const swap = () => {
+      if (waitEl.parentNode) waitEl.outerHTML = html;
+      btn.disabled = false;
+      log.scrollTop = log.scrollHeight;
+    };
+    if (elapsed < 600) setTimeout(swap, 600 - elapsed);
+    else swap();
+  };
+  try {
+    const d = await api('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ mode: state.aiMode, messages: [{ role: 'user', content: text }] }),
+    });
+    finish(`<div>${d.reply || '（未返回内容，请重试）'}</div>`);
+  } catch (e) {
+    finish(`<div class="muted">${htmlEsc(friendlyError(e))}</div>`);
+  }
+};
+$('#btn-ai').onclick = sendAI;
+$('#ai-input').addEventListener('keydown', (e) => e.key === 'Enter' && sendAI());
+
+/* ---------- 通用健康台账 ---------- */
+const REC_DEFS = {
+  'symptoms': { label:'症状记录', fields:[['record_date','日期','date'],['symptom','症状','text'],['internal','内科','text'],['surgery','外科','text'],['diy','自述','text']] },
+  'illness-results': { label:'病症结果', fields:[['record_date','日期','date'],['illness_name','病症名','text']] },
+  'sport-logs': { label:'运动记录', fields:[['record_date','日期','date']] },
+  'diary-texts': { label:'日记', fields:[['record_date','日期','date'],['content','内容','textarea'],['is_public','公开(0/1)','number']] },
+  'targets': { label:'健康目标', fields:[['target_name','目标名','text'],['weight_beginning','起始体重','number'],['target_weight','目标体重','number'],['target_days','天数','number'],['target_energy','每日能量','number'],['target_type','类型','text']] },
+  'smelling': { label:'闻诊记录', fields:[['record_date','日期','date'],['title','标题','text'],['file_url','音频链接','text'],['video_url','视频链接','text']] },
+  'food-relations': { label:'食品偏好', fields:[['food_id','食品ID','text'],['rel_type','关系(favorite/taboo)','text'],['source','来源','text']] },
+};
+const recRenderForm = () => {
+  const def = REC_DEFS[$('#rec-kind').value];
+  $('#rec-form').innerHTML = def.fields.map(([k,label,ty])=>
+    `<div class="hfield" style="margin-bottom:8px"><label>${esc(label)}</label>`+
+    (ty==='textarea' ? `<textarea id="rf-${k}" rows="3" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea>`
+     : `<input id="rf-${k}" type="${ty}" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px">`)+'</div>').join('');
+};
+const recLoad = async () => {
+  const kind = $('#rec-kind').value;
+  try {
+    const d = await api('/ud/'+kind);
+    $('#rec-list').innerHTML = d.items.length ? d.items.map(r=>{
+      const def = REC_DEFS[kind];
+      const kv = def.fields.filter(([k])=>r[k]!=null && r[k]!=='').map(([k,label])=>`${label} ${esc(String(r[k]).slice(0,40))}`).join(' · ');
+      return `<div class="hrec"><button class="del" onclick="recDel('${kind}','${r.id}')">删除</button><span class="rdate">${r.record_date||r.created_at||''}</span><br>${esc(kv||'—')}</div>`;
+    }).join('') : '<p class="muted">暂无记录</p>';
+  } catch(e){ $('#rec-list').innerHTML='<p class="muted">加载失败：'+esc(e.message)+'</p>'; }
+};
+$('#rec-kind').onchange = () => { recRenderForm(); recLoad(); };
+$('#btn-rec-save').onclick = async () => {
+  const kind = $('#rec-kind').value, def = REC_DEFS[kind], body = {};
+  def.fields.forEach(([k,,ty])=>{ const el=document.getElementById('rf-'+k); if(el&&el.value!=='') body[k]= ty==='number'?Number(el.value):el.value; });
+  try { await api('/ud/'+kind,{method:'POST',body:JSON.stringify(body)}); recLoad(); alert('已保存'); }
+  catch(e){ alert('保存失败：'+e.message); }
+};
+window.recDel = async (kind,id) => { if(!confirm('删除这条记录？'))return; try{ await api('/ud/'+kind+'/'+id,{method:'DELETE'}); recLoad(); }catch(e){alert(e.message);} };
+
+/* ---------- 通用知识参考 ---------- */
+const knLoad = async () => {
+  const kind = $('#kn-kind').value, q = $('#kn-q').value.trim();
+  $('#kn-list').innerHTML = '<p class="muted">查询中…</p>';
+  try {
+    const d = await api('/knowledge/'+kind+(q?'?q='+encodeURIComponent(q):''));
+    $('#kn-count').textContent = `共 ${d.count} 条`;
+    $('#kn-list').innerHTML = d.items.length ? d.items.map(r=>{
+      const kv = Object.entries(r).filter(([k,v])=>k!=='id'&&v!=null&&v!==''&&k!=='create_time')
+        .slice(0,6).map(([k,v])=>`<b>${esc(String(v).slice(0,300))}</b>`).join('<br>');
+      return `<div class="hrec"><div class="rdate">#${r.id}</div>${kv}</div>`;
+    }).join('') : '<p class="muted">无结果</p>';
+  } catch(e){ $('#kn-list').innerHTML='<p class="muted">加载失败：'+esc(e.message)+'</p>'; }
+};
+$('#btn-kn-search').onclick = knLoad;
+$('#kn-kind').onchange = () => { $('#kn-q').value=''; knLoad(); };
+
+/* ---------- 体质测评 ---------- */
+/* 体质九维雷达图（纯SVG，无外部依赖） */
+const pqRadar = (dims) => {
+  const n = dims.length, cx = 130, cy = 118, R = 92;
+  const pt = (i, r) => { const a = -Math.PI/2 + i*2*Math.PI/n; return [cx+Math.cos(a)*r, cy+Math.sin(a)*r]; };
+  let g = '';
+  for (let ring=1; ring<=4; ring++) {
+    const r = R*ring/4;
+    g += '<polygon points="' + dims.map((_,i)=>pt(i,r).map(x=>x.toFixed(1)).join(',')).join(' ') + '" fill="none" stroke="#e5e7eb" stroke-width="1"/>';
+  }
+  dims.forEach((_,i)=>{ const [x,y]=pt(i,R); g += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e5e7eb"/>`; });
+  const poly = dims.map((d,i)=>pt(i, R*Math.max(0,Math.min(100,d.score))/100).map(x=>x.toFixed(1)).join(',')).join(' ');
+  g += `<polygon points="${poly}" fill="rgba(0,224,180,.28)" stroke="#009e7b" stroke-width="2"/>`;
+  dims.forEach((d,i)=>{
+    const [x,y]=pt(i,R+16);
+    g += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="10" fill="#6b7280" text-anchor="middle" dominant-baseline="middle">${esc(d.name)}</text>`;
+  });
+  return `<svg class="pq-radar" viewBox="0 0 260 240" width="260" height="240" role="img" aria-label="体质九维雷达图">${g}</svg>`;
+};
+
+const OPT_LABELS = ['没有', '很少', '有时', '经常', '总是'];
+let physQuestions = null;
+let pqIndex = 0;
+let pqAnswers = {};              // { qid: 1..5 }
+const PQ_DRAFT_KEY = 'physique_draft_v1';
+
+const pqLoadDraft = () => { try { pqAnswers = JSON.parse(localStorage.getItem(PQ_DRAFT_KEY) || '{}') || {}; } catch { pqAnswers = {}; } };
+const pqSaveDraft = () => { try { localStorage.setItem(PQ_DRAFT_KEY, JSON.stringify(pqAnswers)); } catch {} };
+
+const loadPhysiqueForm = async () => {
+  if (physQuestions) { pqRender(); return; }
+  try {
+    const res = await fetch('/physique-questions.json');
+    physQuestions = await res.json();
+  } catch {
+    $('#physique-form').innerHTML = '<p class="muted">题库加载失败，请稍后重试。</p>';
+    return;
+  }
+  pqLoadDraft();
+  // 从第一道未作问题开始
+  pqIndex = 0;
+  $('#pq-reset').onclick = () => { if(!confirm('清空已答，重新开始？')) return; pqAnswers={}; pqSaveDraft(); pqIndex=0; pqRender(); };
+  $('#pq-prev').onclick = () => { if(pqIndex>0){ pqIndex--; pqRender(); } };
+  $('#pq-next').onclick = () => { if(pqIndex<physQuestions.questions.length-1){ pqIndex++; pqRender(); } };
+  pqRender();
+};
+
+const pqRender = () => {
+  const qs = physQuestions.questions;
+  const q = qs[pqIndex];
+  const dim = physQuestions.dimensions.find((d) => d.code === q.dim);
+  const done = Object.keys(pqAnswers).length;
+  // 进度
+  $('#pq-progress').firstElementChild.style.width = ((pqIndex+1)/qs.length*100).toFixed(1)+'%';
+  $('#pq-step').textContent = `第 ${pqIndex+1} / ${qs.length} 题 · 已答 ${done}`;
+  // 题目
+  const cur = pqAnswers[q.id];
+  let html = `<div><span class="pq-dim">${esc(dim ? dim.name : '')}</span></div>`;
+  html += `<div class="pq-qtext">${esc(q.text)}</div><div class="pq-opts">`;
+  OPT_LABELS.forEach((lab, i) => {
+    const v = i+1;
+    html += `<button data-v="${v}" class="${cur===v?'sel':''}"><span class="k">${'ABCDE'[i]}</span>${lab}</button>`;
+  });
+  html += '</div>';
+  $('#physique-form').innerHTML = html;
+  // 点选 -> 记录 -> 自动下一题
+  $('#physique-form').querySelectorAll('.pq-opts button').forEach((b) => {
+    b.onclick = () => {
+      pqAnswers[q.id] = Number(b.dataset.v);
+      pqSaveDraft();
+      pqRender();
+      if (pqIndex < qs.length-1) setTimeout(()=>{ pqIndex++; pqRender(); }, 120);
+    };
+  });
+  // 导航
+  $('#pq-nav').style.display = 'flex';
+  $('#pq-prev').disabled = pqIndex===0;
+  $('#pq-next').style.display = (pqIndex<qs.length-1 && pqAnswers[q.id]) ? 'block' : 'none';
+  // 圆点跳转
+  const dots = $('#pq-dots');
+  dots.innerHTML = qs.map((x,i)=>`<i class="${pqAnswers[x.id]?'done':''} ${i===pqIndex?'cur':''}" data-i="${i}" title="第${i+1}题"></i>`).join('');
+  dots.querySelectorAll('i').forEach((el)=>{ el.onclick=()=>{ pqIndex=Number(el.dataset.i); pqRender(); }; });
+  // 提交按钮
+  checkPhysComplete();
+};
+
+const checkPhysComplete = () => {
+  if (!physQuestions) return;
+  const total = physQuestions.questions.length;
+  const done = Object.keys(pqAnswers).length;
+  $('#btn-physique-submit').disabled = done !== total;
+  $('#btn-physique-submit').textContent = done === total ? '提交并查看结果' : `已答 ${done}/${total} 题`;
+};
+
+$('#btn-physique-submit').onclick = async () => {
+  const btn = $('#btn-physique-submit');
+  btn.disabled = true;
+  const answers = { ...pqAnswers };
+  try {
+    const d = await api('/physique', { method: 'POST', body: JSON.stringify({ answers }) });
+    const dims = d.dimensions || [];
+    let html = `<h3 style="margin:0 0 8px">测评结果：${d.detail}</h3>`;
+    html += pqRadar(dims);
+    html += '<p class="muted">9 维转化分（0-100，越高该体质倾向越明显）：</p>';
+    for (const x of dims) {
+      const w = Math.max(0, Math.min(100, x.score));
+      html += `<div class="score-bar"><span class="nm">${x.name}</span>` +
+        `<span class="track"><span class="fill" style="width:${w}%"></span></span>` +
+        `<span class="val">${x.score}</span></div>`;
+    }
+    html += `<p class="muted" style="margin:12px 0 0">${d.disclaimer}</p>`;
+    html += '<button id="btn-get-recommend" style="margin-top:12px">查看适合我的食养方案</button>';
+    html += '<div id="recommend-out" style="margin-top:10px"></div>';
+    $('#physique-result').innerHTML = html;
+    $('#physique-result').classList.remove('hide');
+    try { localStorage.removeItem(PQ_DRAFT_KEY); } catch {}
+    $('#btn-get-recommend').onclick = async () => {
+      const out = $('#recommend-out');
+      out.innerHTML = '<p class="muted">正在生成推荐…</p>';
+      try {
+        const r = await api('/recommend', { method: 'POST', body: '{}' });
+        let rh = `<p><strong>${r.plan.title}</strong>（匹配度 ${(r.score * 100).toFixed(1)}%）</p>`;
+        rh += '<p class="muted">全部方案得分：</p>';
+        for (const s of r.all_scores) {
+          rh += `<div class="score-bar"><span class="nm" style="width:96px">${s.title}</span>` +
+            `<span class="track"><span class="fill" style="width:${Math.max(0, Math.min(100, s.score * 100))}%"></span></span>` +
+            `<span class="val" style="width:48px">${(s.score * 100).toFixed(0)}%</span></div>`;
+        }
+        rh += `<p class="muted" style="margin:12px 0 6px">${r.disclaimer}</p>`;
+        rh += '<button id="btn-rec-foods" class="ghost">查看适合我的食材</button>';
+        rh += '<div id="rec-foods-out" style="margin-top:8px"></div>';
+        out.innerHTML = rh;
+        $('#btn-rec-foods').onclick = async () => {
+          const fo = $('#rec-foods-out');
+          fo.innerHTML = '<p class="muted">正在筛选食材…</p>';
+          try {
+            const fd = await api(`/recommend/foods?plan=${encodeURIComponent(r.plan.code)}&limit=20`);
+            if (!fd.count) { fo.innerHTML = '<p class="muted">该方案暂无结构化性味的食材，可先逛食品库。</p>'; return; }
+            let fh = `<p class="muted">为你筛出 ${fd.count} 种食材（按性味/归经）：</p>`;
+            for (const it of fd.items) {
+              fh += `<div class="item"><div><strong>${it.name || '（未命名）'}</strong>` +
+                `<div class="muted">${it.tcm_prop || '—'} · ${it.tcm_flavor || '—'} · ${it.tcm_meridian || '—'}</div></div>` +
+                (it.image_url ? `<img class="thumb" src="${it.image_url}" alt="" loading="lazy" onerror="imgFallback(this)" />` : '') + '</div>';
+            }
+            fh += `<p class="muted" style="margin-top:8px">${fd.disclaimer}</p>`;
+            fo.innerHTML = fh;
+          } catch (e) { fo.innerHTML = `<p class="muted">食材筛选失败：${e.message}</p>`; }
+        };
+      } catch (e) {
+        out.innerHTML = `<p class="muted">推荐生成失败${e.data?.error === 'no_profile' ? '：请先完成测评' : '：' + e.message}</p>`;
+      }
+    };
+  } catch (e) {
+    btn.disabled = false;
+    $('#physique-result').innerHTML = `<p class="muted">提交失败：${e.message}</p>`;
+    $('#physique-result').classList.remove('hide');
+  }
+};
+
+// 首次进入体质 tab 时加载题库
+document.querySelectorAll('#nav button').forEach((b) => {
+  if (b.dataset.view === 'physique') b.addEventListener('click', loadPhysiqueForm);
+});
+
+/* hash 路由唯一定义：新增路由只改这里；boot 两分支与 bootFromHash 共用，避免多处正则漂移 */
+const HASH_FOOD_RE = /^#food\/([A-Za-z0-9_-]+)$/;
+const hasHashRoute = () => HASH_FOOD_RE.test(location.hash);
+const hashFoodId = () => { const m = location.hash.match(HASH_FOOD_RE); return m ? m[1] : null; };
+
+/* ---------- 启动 ---------- */
+/* 通用返回上一页 + 档案详情返回列表 */
+$('#btn-back').onclick = () => window.goBackView();
+$('#cg-detail-back').onclick = () => {
+  document.getElementById('cg-detail-card').classList.add('hide');
+};
+
+const boot = async () => {
+  // ③：前端读不到 httpOnly cookie，不能再靠 token 提前判断登录态——无条件请求 /me，
+  // 由 200/401 决定 state.loggedIn（唯一真源）。hash 直达分享链接时详情由 bootFromHash 显示，catch 分支保留不覆盖。
+  try {
+    const me = await api('/me');
+    state.loggedIn = true;
+    window.SinoAdmin?.enable(me.user);
+    $('#who').textContent = me.user.nickname || me.user.display_name || me.user.email;
+    $('#view-login').classList.add('hide');
+    $('#btn-changepass').classList.remove('hide');
+    $('#btn-logout').classList.remove('hide');
+    $('#nav').classList.remove('hide');
+    // 邮件重置链接优先：登录态下点 ?reset= 时，重置表单不被主界面覆盖
+    if (urlReset) showResetView(urlReset);
+    else if (!hasHashRoute()) showView('foods');
+    $('#log-date').value = new Date().toISOString().slice(0, 10);
+    initFilters();
+    search();
+  } catch {
+    // 会话过期/未登录：置标志阻止并发 openFood 覆盖；loggedIn=false（/me 401 是唯一判据）。
+    // hash 直达分享链接时详情由 bootFromHash 显示，保留 detail 不盖回登录；无 hash 才切 login。
+    state.sessionExpired = true;
+    state.loggedIn = false;
+    // 未登录时点邮件重置链接：重置表单必须优先于登录视图（历史缺陷：被 showView('login') 覆盖）
+    if (urlReset) showResetView(urlReset);
+    else showView(hasHashRoute() ? 'detail' : 'login');
+    $('#nav').classList.add('hide');
+    $('#btn-changepass').classList.add('hide');
+    $('#btn-logout').classList.add('hide');
+  }
+};
+
+/* ---------- 退出登录（后端清 httpOnly cookie + 令牌版本+1） ---------- */
+$('#btn-logout').onclick = async () => {
+  try { await api('/auth/logout', { method: 'POST' }); } catch {}
+  state.loggedIn = false; // cookie 由后端 clearSessionCookie 清除，前端不持有 token
+  $('#who').textContent = '';
+  $('#btn-changepass').classList.add('hide');
+  $('#btn-logout').classList.add('hide');
+  $('#nav').classList.add('hide');
+  $('#view-login').classList.remove('hide');
+  setAuthMode('login');
+};
+
+/* Service Worker 已彻底停用（陈旧缓存问题）：不再注册；sw.js 保留为自毁版兼容旧客户端。 */
+/* 邮件链接 ?reset=<token> 直接进入重置表单（此时无登录态，先于 boot 处理） */
+const urlReset = new URLSearchParams(location.search).get('reset');
+if (urlReset) showResetView(urlReset);
+function bootFromHash() {
+  const id = hashFoodId();
+  if (id) openFood(id, { fromHash: true });
+}
+// hash 之间前进/后退会同时触发 popstate 与 hashchange；用标志让 hashchange 跳过，避免 openFood 重复渲染
+let popstateHandled = false;
+window.addEventListener('popstate', () => {
+  popstateHandled = true;
+  setTimeout(() => { popstateHandled = false; }, 0);
+  const id = hashFoodId();
+  if (id) openFood(id, { fromHash: true });
+  else showView(state.loggedIn ? 'foods' : 'login');
+});
+window.addEventListener('hashchange', () => {
+  if (popstateHandled) return; // 前进/后退已由 popstate 处理
+  bootFromHash();
+});
+bootFromHash();
+boot();
+</script>
+</body>
+</html>

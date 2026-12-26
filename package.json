@@ -1,0 +1,25 @@
+{
+  "name": "sinoshop-health",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SINOSHOP 善樂生健康系統 · Cloudflare Workers + D1 + Hono",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "tsc --noEmit",
+    "gates": "python verify/run_gates.py",
+    "db:init": "wrangler d1 execute health-prod --file=./schema.sql --remote",
+    "db:init:local": "wrangler d1 execute health-prod --file=./schema.sql --local",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "hono": "^4.6.14"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241205.0",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^3.95.0"
+  }
+}

@@ -1,0 +1,43 @@
+# SINOSHOP 善樂生健康系統 —— 全新部署配置
+#
+# 部署拓扑：GitHub（源码真相源） → Cloudflare Workers（运行时） + D1（数据）
+# 路由与自定义域在切换窗口由 wrangler.toml 的 routes 段接管，
+# 切换前请保持 routes 为空，避免与既有 Worker 抢占同一自定义域。
+
+name = "sinoshop-health"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# ── 路由（切换窗口启用；未切换时为空）
+# routes = [
+#   { pattern = "health.sinoshop.com", custom_domain = true },
+#   "sinoshop.com/*",
+#   "www.sinoshop.com/*",
+# ]
+
+# 静态前端（PWA）
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "health-prod"
+database_id = "8aae3d8d-5d52-4c5e-924a-7988f23ee435"
+
+[ai]
+binding = "AI"
+
+[observability]
+enabled = true
+
+# 冷静期评价回填：每 10 分钟把 submitted_at 满 24h 的 care_satisfaction.confirmed_at 补上
+[triggers]
+crons = ["*/10 * * * *"]
+
+# JWT_SECRET 不入 [vars]（明文可见）。部署后用 secret 设置：
+#   wrangler secret put JWT_SECRET
+
+# 类型门禁：挂在 wrangler 自身，dev 与 deploy（含 npx 直调）都先跑 tsc。
+[build]
+command = "npx tsc --noEmit"

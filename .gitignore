@@ -1,0 +1,46 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# Wrangler 本地状态（含本地 D1 数据，体积大且可重建）
+.wrangler/
+.dev.vars
+.env
+.env.*
+
+# 备份文件（大量 .bak_YYYYMMDD_HHMM 形式）
+*.bak
+*.bak_*
+*.bak.*
+*.orig
+*.rej
+
+# 备份与归档目录（不入库）
+backups/
+db_backup_*/
+
+# 数据导出（含用户数据，禁止入库）
+*.sql.gz
+d1_*.sql
+dump_*.sql
+
+# 临时探针与脚本产物
+_probe*
+*_probe_*
+_gate_probe*
+*.tmp
+*.log
+verify/.out/
+
+# 工具与会话记忆
+.workbuddy/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+
+# 操作系统
+.DS_Store
+Thumbs.db
+desktop.ini
