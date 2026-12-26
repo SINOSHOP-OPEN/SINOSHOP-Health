@@ -168,6 +168,9 @@ function newResetToken(): string {
   return b64url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
+/** 邮件通道超时：上游卡住时不拖住用户请求 */
+const RESEND_TIMEOUT_MS = 8000;
+
 /** 发信：仅走 Resend 真实通道；key 缺失时静默失败，重置令牌不经日志、不经响应体泄露 */
 async function sendResetMail(
   env: Env,
@@ -195,6 +198,8 @@ async function sendResetMail(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ from, to: [to], subject, html }),
+      // 邮件通道卡住时不能把用户请求一起挂住
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
     });
     if (!res.ok) {
       console.error('[RESEND] failed', res.status, await res.text());
@@ -2834,7 +2839,12 @@ async function sendOtpEmail(env: Env, to: string, code: string): Promise<{ ok: b
       subject: '满意度评价验证码',
       text: `您的验证码是 ${code}，${OTP_TTL_MINUTES} 分钟内有效。如非本人操作请忽略。`,
     }),
+    signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
   });
+  if (!res.ok) {
+    // 失败要留痕：对外仍是统一文案，只有服务端日志能看出通道异常
+    console.error('[RESEND] failed', res.status);
+  }
   return { ok: res.ok, status: res.status };
 }
 
